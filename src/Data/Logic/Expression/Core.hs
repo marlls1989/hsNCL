@@ -100,7 +100,7 @@ minimizeSet set = Set.elems $ evalState (minimize' set) Set.empty where
         put a
         minimize' $ Set.elems a
   
-  sort = sortOn (\(a, b) -> 0 - (Set.size a + Set.size b))
+  sort = sortOn (\(a, b) -> negate (Set.size a + Set.size b))
   (a, a') \\ (b, b') = (a Set.\\ b, a' Set.\\ b')
   union (a, b) (a', b') = (Set.union a a', Set.union b b')
   a <\\> b = union (a \\ b) (b \\ a)

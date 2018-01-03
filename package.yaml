@@ -23,8 +23,8 @@ dependencies:
 - base >= 4.7 && < 5
 - cond
 - containers
-- parsec
 - mtl
+- parsec
 
 library:
   source-dirs: src

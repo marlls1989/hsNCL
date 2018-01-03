@@ -1,21 +1,24 @@
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE FlexibleInstances #-}
 module Data.Logic.Expression.BoolExpr
-  (BoolExpr(..)) where
+  (BoolExpr'(..),
+   BoolExpr) where
 
 import Prelude hiding (not, (&&), (||))
 import Data.Algebra.Boolean
 import Data.Logic.Expression.Core
 import qualified Data.Set as Set
 
-data BoolExpr vt = Var vt
+data BoolExpr' vt = Var vt
                  | T
-                 | Not (BoolExpr vt)
-                 | And (BoolExpr vt) (BoolExpr vt)
-                 | Or  (BoolExpr vt) (BoolExpr vt)
-                 | Xor (BoolExpr vt) (BoolExpr vt) deriving (Eq, Ord)
+                 | Not (BoolExpr' vt)
+                 | And (BoolExpr' vt) (BoolExpr' vt)
+                 | Or  (BoolExpr' vt) (BoolExpr' vt)
+                 | Xor (BoolExpr' vt) (BoolExpr' vt) deriving (Eq, Ord)
 
-instance Functor BoolExpr where
+type BoolExpr = BoolExpr' String
+
+instance Functor BoolExpr' where
   fmap f (Var a) = Var $ f a
   fmap f (Not a) = Not $ f <$> a
   fmap f (And a b) = And (f <$> a) (f <$> b)
@@ -23,7 +26,7 @@ instance Functor BoolExpr where
   fmap f (Xor a b) = Xor (f <$> a) (f <$> b)
   fmap _ T = T
 
-instance Boolean (BoolExpr vt) where
+instance Boolean (BoolExpr' vt) where
   true = T
   false = not $ true
 
@@ -52,7 +55,7 @@ instance Boolean (BoolExpr vt) where
   a  --> b = not a || b
 
 
-instance (Ord vt) => LogicExpression BoolExpr vt where
+instance (Ord vt) => LogicExpression BoolExpr' vt where
   eval e lookup' = eval' e where
     eval' (T) = true
     eval' (Var v) =  lookup' v
@@ -87,7 +90,7 @@ instance (Ord vt) => LogicExpression BoolExpr vt where
       simplify' e = e
     
   
-instance (Ord vt) => NNFExpression BoolExpr vt where
+instance (Ord vt) => NNFExpression BoolExpr' vt where
   toNNF = simplify . toNNF' . simplify where
     toNNF' e@T         = e
     toNNF' e@(Not T)   = e
@@ -104,7 +107,7 @@ instance (Ord vt) => NNFExpression BoolExpr vt where
     toNNF' (Xor e1 e2)       = toNNF' $ (e1 && not e2) || (not e1 && e2)
     toNNF' (Not (Xor e1 e2)) = toNNF' $ (e1 && e2) || (not e1 && not e2)
 
-instance (Ord vt) => DNFExpression BoolExpr vt where
+instance (Ord vt) => DNFExpression BoolExpr' vt where
   toDNF = simplify . toDNF' . toNNF where
     toDNF' (And e1 e2) = toDNF' e1 `dist` toDNF' e2
     toDNF' (Or e1 e2) = toDNF' e1 || toDNF' e2
@@ -114,7 +117,7 @@ instance (Ord vt) => DNFExpression BoolExpr vt where
     dist e1 (Or e21 e22) = (e1 `dist` e21) || (e1 `dist` e22)
     dist e1 e2 = e1 && e2
 
-instance (Ord vt) => CNFExpression BoolExpr vt where
+instance (Ord vt) => CNFExpression BoolExpr' vt where
   toCNF = simplify . toCNF' . toNNF where
     toCNF' (Or e1 e2) = toCNF' e1 `dist` toCNF' e2
     toCNF' (And e1 e2) = toCNF' e1 && toCNF' e2
@@ -125,7 +128,7 @@ instance (Ord vt) => CNFExpression BoolExpr vt where
     dist e1 e2 = e1 || e2
 
 
-instance Show (BoolExpr String) where
+instance Show BoolExpr where
   show = show' where
     show' e@(T) = show0 e
     show' e@(Var _) = show0 e
@@ -150,3 +153,4 @@ instance Show (BoolExpr String) where
     
     show4 (Xor a b) = show4 a ++ "^" ++ show4 b
     show4 e = show3 e
+
