@@ -3,35 +3,49 @@
 
 module Data.Logic.TriState where
 
-import Data.Algebra.Boolean
-import Control.Conditional
 import Data.Maybe
-import Prelude hiding ((&&), (||), not)
-import qualified Prelude as P
+import Data.Bits
 
 type TriStateLogic = Maybe Bool
 
 instance Bounded (Maybe Bool) where
-  maxBound = true
-  minBound = false
+  maxBound = return True
+  minBound = return False
 
-instance Boolean (Maybe Bool) where
-  true  = return True
-  false = return False
+instance Bits (Maybe Bool) where
+  (Just True)  .&. (Just True)  = Just True
+  (Just False) .&. _            = Just False
+  _            .&. (Just False) = Just False
+  _            .&. _            = Nothing
 
-  (Just True)  && (Just True)  = true
-  (Just False) && _            = false
-  _            && (Just False) = false
-  _            && _            = Nothing
+  (Just False) .|. (Just False) = Just False
+  (Just True)  .|. _            = Just True
+  _            .|. (Just True)  = Just True
+  _            .|. _            = Nothing
 
-  (Just False)  || (Just False) = false
-  (Just True)   || _            = true
-  _             || (Just True)  = true
-  _             || _            = Nothing
+  xor (Just a) (Just b) = return $ xor a b
+  xor _ _ = Nothing
 
-  not (Just a) = return (P.not a)
-  not Nothing  = Nothing
+  complement (Just a) = return $ not a
+  complement Nothing  = Nothing
+
+  shift x 0 = x
+  shift _ _ = Nothing
+
+  rotate x _ = x
+
+  bit 0 = return True
+  bit _ = Nothing
+
+  testBit (Just x) 0 = x
+  testBit _ _ = False
+
+  bitSizeMaybe Nothing = Nothing
+  bitSizeMaybe _ = Just 1
+
+  bitSize _ = 1
   
-  Just True  --> a = a
-  Just False --> _ = false
-  _          --> _ = Nothing
+  isSigned _ = False
+  
+  popCount (Just True)  = 1
+  popCount _ = 0

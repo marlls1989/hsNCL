@@ -1,9 +1,9 @@
 module Data.Logic.Expression.BoolExprParser
   (parseBoolExpr) where
 
-import Prelude hiding (not, (&&), (||))
 import Data.Logic.Expression.BoolExpr
-import Data.Algebra.Boolean
+import Data.Logic.Expression.Core
+import Data.Bits
 import Text.Parsec
 import Text.Parsec.String
 import Text.Parsec.Expr
@@ -33,15 +33,15 @@ vlog_expr_def =
                ["~", "!", "&", "&&", "|", "||", "^"] }
 notOp = do
   m_reservedOp "~" <|> m_reservedOp "!"
-  return not
+  return complement
 
 andOp = do
   m_reservedOp "&" <|> m_reservedOp "&&"
-  return (&&)
+  return (.&.)
 
 orOp = do
   m_reservedOp "|" <|> m_reservedOp "||"
-  return (||)
+  return (.|.)
 
 xorOp = do
   m_reservedOp "^"
@@ -57,10 +57,10 @@ term = m_parens parser
        <|> const_term
 
 const_term = do { a <- oneOf ['0', '1'];
-                  return (if a == '1' then T
-                          else Not T); } <?> "constant"
+                  return (if a == '1' then complement $ zeroBits
+                          else zeroBits); } <?> "constant"
 
-parser :: Parser BoolExpr
+parser :: (LogicExpression e vt) => Parser (e vt)
 parser = buildExpressionParser opTable term
 
 parseBoolExpr = parse parser ""
