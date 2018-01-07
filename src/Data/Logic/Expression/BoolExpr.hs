@@ -1,40 +1,35 @@
-{-# LANGUAGE MultiParamTypeClasses #-}
-{-# LANGUAGE FlexibleInstances #-}
 module Data.Logic.Expression.BoolExpr
-  (BoolExpr'(..),
-   BoolExpr) where
+  (BoolExpr(..),
+  parseBoolExpr) where
 
-import Prelude
-import Data.Bits
+import Data.Logic.TriState
 import Data.Logic.Expression.Core
 import qualified Data.Set as Set
+import qualified Data.Map as Map
 
-data BoolExpr' vt = Var vt
-                 | T
-                 | Not (BoolExpr' vt)
-                 | And (BoolExpr' vt) (BoolExpr' vt)
-                 | Or  (BoolExpr' vt) (BoolExpr' vt)
-                 | Xor (BoolExpr' vt) (BoolExpr' vt) deriving (Eq, Ord)
+import Text.Parsec
+import Text.Parsec.String
+import Text.Parsec.Expr
+import Text.Parsec.Token
+import Text.Parsec.Language
 
-type BoolExpr = BoolExpr' String
 
-instance Functor BoolExpr' where
-  fmap f (Var a) = Var $ f a
-  fmap f (Not a) = Not $ f <$> a
-  fmap f (And a b) = And (f <$> a) (f <$> b)
-  fmap f (Or a b) = Or (f <$> a) (f <$> b)
-  fmap f (Xor a b) = Xor (f <$> a) (f <$> b)
-  fmap _ T = T
+data BoolExpr = Var String
+              | T
+              | Not (BoolExpr)
+              | And (BoolExpr) (BoolExpr)
+              | Or  (BoolExpr) (BoolExpr)
+              | Xor (BoolExpr) (BoolExpr) deriving (Eq, Ord)
 
-instance (Ord vt) => Bits (BoolExpr' vt) where
+instance Bits BoolExpr where
   complement (Not a) = a
   complement a       = Not a
-  
+
   (Not T) .&. b       = Not T
   b       .&. (Not T) = Not T
   T       .&. b       = b
   a       .&. T       = a
-  a       .&. b           = And a b
+  a       .&. b       = And a b
 
   T       .|. b       = T
   a       .|. T       = T
@@ -52,27 +47,30 @@ instance (Ord vt) => Bits (BoolExpr' vt) where
   rotate x _ = x
 
   bit _ = T
+  zeroBits = Not T
 
   bitSize _ = 1
   bitSizeMaybe _ = Nothing
   isSigned _ = False
   popCount a = length $ onSet a $ variables a
---  testBit i = evalSet $ stimuli' (variables a) i where
---    stimuli' [] i res =
---    stimuli' x:xs i res = 
+  testBit e i = fromMaybe False $ evalLE e $! stimuli' (Set.elems $ variables e) i Map.empty where
+    stimuli' :: [String] -> Int -> VarMap Bool -> VarMap Bool
+    stimuli' [] i res = res
+    stimuli' (x:xs) i res = stimuli' xs (shiftR 1 i) (Map.insert x (testBit i 0) res)
 
-instance (Ord vt) => LogicExpression BoolExpr' vt where
-  eval e lookup' = eval' e where
-    eval' (T) = complement $ zeroBits
-    eval' (Var v) =  lookup' v
-    eval' (Not a) = (complement . eval') a
+instance LogicExpression BoolExpr where
+  evalLE e map = eval' e where
+    eval' (T) = trueB
+    eval' (Var v) = map Map.!? v
+    eval' (Not a) = complement $ eval' a
     eval' (And a b) = (eval' a) .&. (eval' b)
     eval' (Or a b) = (eval' a) .|. (eval' b)
-    eval' (Xor a b) = (eval' a) `xor` (eval' b)
+    eval' (Xor a b) = xor (eval' a) (eval' b)
 
+  defineVar id = Var id
   variables expr = variables' expr Set.empty
     where
-      variables' (T)   xs = xs
+      variables' (T)       xs = xs
       variables' (Var x)   xs = Set.insert x xs
       variables' (Not a)   xs = variables' a xs
       variables' (And a b) xs = Set.union (variables' a Set.empty) (variables' b xs)
@@ -80,8 +78,8 @@ instance (Ord vt) => LogicExpression BoolExpr' vt where
       variables' (Xor a b) xs = Set.union (variables' a Set.empty) (variables' b xs)
 
   simplify e
-    | isTautology e = complement $ zeroBits
-    | isContradiction e = zeroBits
+    | isTautology e = trueB
+    | isContradiction e = falseB
     | otherwise = simplify' e
     where
       simplify' (Not (Not e)) = simplify e
@@ -94,9 +92,9 @@ instance (Ord vt) => LogicExpression BoolExpr' vt where
         | isTautology $ e2 --> e1  = simplify e2
         | otherwise = simplify e1 .&. simplify e2
       simplify' e = e
-    
-  
-instance (Ord vt) => NNFExpression BoolExpr' vt where
+
+
+instance NNFExpression BoolExpr where
   toNNF = simplify . toNNF' . simplify where
     toNNF' e@T         = e
     toNNF' e@(Not T)   = e
@@ -113,7 +111,7 @@ instance (Ord vt) => NNFExpression BoolExpr' vt where
     toNNF' (Xor e1 e2)       = toNNF' $ (e1 .&. complement e2) .|. (complement e1 .&. e2)
     toNNF' (Not (Xor e1 e2)) = toNNF' $ (e1 .&. e2) .|. (complement e1 .&. complement e2)
 
-instance (Ord vt) => DNFExpression BoolExpr' vt where
+instance DNFExpression BoolExpr where
   toDNF = simplify . toDNF' . toNNF where
     toDNF' (And e1 e2) = toDNF' e1 `dist` toDNF' e2
     toDNF' (Or e1 e2) = toDNF' e1 .|. toDNF' e2
@@ -123,7 +121,7 @@ instance (Ord vt) => DNFExpression BoolExpr' vt where
     dist e1 (Or e21 e22) = (e1 `dist` e21) .|. (e1 `dist` e22)
     dist e1 e2 = e1 .&. e2
 
-instance (Ord vt) => CNFExpression BoolExpr' vt where
+instance CNFExpression BoolExpr where
   toCNF = simplify . toCNF' . toNNF where
     toCNF' (Or e1 e2) = toCNF' e1 `dist` toCNF' e2
     toCNF' (And e1 e2) = toCNF' e1 .&. toCNF' e2
@@ -142,21 +140,77 @@ instance Show BoolExpr where
     show' e@(And _ _) = show2 e
     show' e@(Or _ _) = show3 e
     show' e@(Xor _ _) = show4 e
-    
+
     show0 (T) = "1"
     show0 (Var a) = a
     show0 e = "(" ++ show' e ++ ")"
-    
+
     show1 (Not T) = "0"
     show1 (Not a) = '~' : show1 a
     show1 e = show0 e
-    
+
     show2 (And a b) = show2 a ++ "&" ++ show2 b
     show2 e = show1 e
-    
+
     show3 (Or a b) = show3 a ++ "|" ++ show3 b
     show3 e = show2 e
-    
+
     show4 (Xor a b) = show4 a ++ "^" ++ show4 b
     show4 e = show3 e
 
+TokenParser { parens = m_parens,
+              identifier = m_identifier,
+              reservedOp = m_reservedOp,
+              reserved = m_reserved,
+              semiSep1 = m_semiSep1,
+              whiteSpace = m_whiteSpace } =
+  makeTokenParser vlog_expr_def
+
+vlog_expr_def =
+  emptyDef { commentStart = "/*",
+             commentEnd = "*/",
+             commentLine = "//",
+             nestedComments = True,
+             identStart = letter,
+             identLetter = alphaNum,
+             opStart = oneOf "~!&|^",
+             opLetter = oneOf "~!&|^",
+             reservedOpNames = ["~", "!", "&", "&&", "|", "||", "^"] }
+
+notOp s = do
+  m_reservedOp s
+  return complement
+
+andOp s= do
+  m_reservedOp s
+  return (.&.)
+
+orOp s = do
+  m_reservedOp s
+  return (.|.)
+
+xorOp s = do
+  m_reservedOp s
+  return xor
+
+const_term = do
+  a <- oneOf "01"
+  return (if a == '1' then T
+           else Not T) <?> "constant"
+
+opTable = [[Prefix (notOp "!"),
+            Prefix (notOp "~")],
+           [Infix (andOp "&") AssocLeft,
+            Infix (andOp "&&") AssocLeft],
+           [Infix (orOp "|") AssocLeft,
+            Infix (orOp "||") AssocLeft],
+           [Infix (xorOp "^") AssocLeft]]
+
+term = (m_parens parser_top)
+       <|> (Var <$> m_identifier)
+       <|> const_term
+
+parser_top :: Parser BoolExpr
+parser_top = buildExpressionParser opTable term
+
+parseBoolExpr = parse parser_top ""

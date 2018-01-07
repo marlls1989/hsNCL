@@ -1,51 +1,82 @@
-{-# LANGUAGE FlexibleInstances, GeneralizedNewtypeDeriving,
-             DeriveDataTypeable #-}
-
-module Data.Logic.TriState where
+module Data.Logic.TriState
+  (
+    trueB,
+    falseB,
+    (<-->),
+    (-->),
+    andB,
+    orB,
+    allB,
+    anyB,
+    TriStateLogic,
+    module Data.Maybe,
+    module Data.Bits
+  )where
 
 import Data.Maybe
 import Data.Bits
 
 type TriStateLogic = Maybe Bool
 
-instance Bounded (Maybe Bool) where
-  maxBound = return True
-  minBound = return False
+trueB, falseB :: (Bits a) => a
+falseB = zeroBits
+trueB = complement $! falseB
 
-instance Bits (Maybe Bool) where
-  (Just True)  .&. (Just True)  = Just True
-  (Just False) .&. _            = Just False
-  _            .&. (Just False) = Just False
-  _            .&. _            = Nothing
+instance (Bits b) => Bits (Maybe b) where
+  (Just a) .&. (Just b)  = return $! a .&. b
 
-  (Just False) .|. (Just False) = Just False
-  (Just True)  .|. _            = Just True
-  _            .|. (Just True)  = Just True
-  _            .|. _            = Nothing
+  (Just a) .&. Nothing
+    | a == zeroBits = return $! zeroBits
+    | otherwise     = Nothing
+  Nothing  .&. (Just b)
+    | b == zeroBits = return $! zeroBits
+    | otherwise     = Nothing
 
-  xor (Just a) (Just b) = return $ xor a b
+  (Just a) .|. (Just b) = Just $! a .|. b
+  (Just a) .|. Nothing
+    | a == zeroBits = Nothing
+    | otherwise     = return a
+  Nothing .|. (Just b)
+    | b == zeroBits = Nothing
+    | otherwise     = return b
+
+  xor (Just a) (Just b) = return $! xor a b
   xor _ _ = Nothing
 
-  complement (Just a) = return $ not a
+  complement (Just a) = return $! complement a
   complement Nothing  = Nothing
 
-  shift x 0 = x
-  shift _ _ = Nothing
+  shift (Just x) i = return $! shift x i
+  shift Nothing _ = Nothing
 
-  rotate x _ = x
+  rotate (Just x) i = return $! rotate x i
+  rotate Nothing _ = Nothing
 
-  bit 0 = return True
-  bit _ = Nothing
+  bit i = return $! bit i
 
-  testBit (Just x) 0 = x
-  testBit _ _ = False
+  testBit (Just x) = testBit x
+  testBit Nothing = \_ -> False
 
   bitSizeMaybe Nothing = Nothing
-  bitSizeMaybe _ = Just 1
+  bitSizeMaybe (Just x) = bitSizeMaybe x
 
-  bitSize _ = 1
+  bitSize Nothing = 0
+  bitSize (Just x) = bitSize x
+
+  isSigned Nothing = False
+  isSigned (Just x) = isSigned x
   
-  isSigned _ = False
-  
-  popCount (Just True)  = 1
-  popCount _ = 0
+  popCount Nothing  = 0
+  popCount (Just x) = popCount x
+
+(<-->), (-->) :: (Bits a) => a -> a -> a
+a <--> b = complement (a `xor` b)
+a  --> b = (complement a) .|. b
+
+allB, anyB :: (Bits b, Foldable t) => (a -> b) -> t a -> b
+allB f xs = foldr ((.&.) . f) trueB xs
+anyB f xs = foldr ((.|.) . f) falseB xs
+
+andB, orB:: (Bits b, Foldable t) => t b -> b
+andB xs = foldl (.&.) trueB xs
+orB xs = foldl (.|.) falseB xs

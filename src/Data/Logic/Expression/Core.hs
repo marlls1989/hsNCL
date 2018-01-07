@@ -7,58 +7,32 @@ module Data.Logic.Expression.Core
    isContradiction,
    stimuli,
    values,
-   varValInSet,
    minimizeSet,
-   true,
-   false,
-   evalSet,
-   (-->),
-   (<-->),
-   (\/),
-   (<\/>),
-   (<>),
    LogicExpression (..),
    NNFExpression (..),
    DNFExpression (..),
    CNFExpression (..),
+   VarMap,
    VarSet) where
 
-import Prelude
 import Data.Logic.TriState
-import Data.Maybe
-import Data.List
-import Data.Bits
 import Control.Monad.State
-import Control.Monad.Extra
+import Data.List
 import qualified Data.Set as Set
+import qualified Data.Map as Map
 
-type VarSet vt = (Set.Set vt, Set.Set vt)
-
-(<-->), (-->) :: (Bits a) => a -> a -> a
-a <--> b = complement $ a `xor` b
-a  --> b = complement $ a .|. b
-
-(\/), (<\/>), (<>) :: (Ord vt) => VarSet vt -> VarSet vt -> VarSet vt
-(a, a') \/ (b, b') = (a Set.\\ b, a' Set.\\ b')
-(a, b) <> (a', b') = (Set.union a a', Set.union b b')
-a <\/> b = (a \/ b) <> (b \/ a)
-
-true, false :: (Bits a) => a
-false = zeroBits
-true = complement $ zeroBits
-
-evalSet :: (LogicExpression expr, Ord vt) => expr -> VarSet vt -> TriStateLogic
-evalSet e = eval e . varValInSet
-
+type VarMap ot = Map.Map String ot
+type VarSet = Set.Set String
 
 class (Bits expr) => LogicExpression expr where
-  eval :: (Bits b) => expr -> (vt -> b) -> b
-  variables :: (Ord vt) => expr -> [vt]
+  evalLE :: (Bits b) => expr -> VarMap b -> Maybe b
+  variables :: expr -> VarSet
+  defineVar :: String -> expr
   simplify :: expr -> expr
   simplify = id
 
 class (LogicExpression expr) => NNFExpression expr where
-  toNNF :: expr -> expr 
+  toNNF :: expr -> expr
 
 class (LogicExpression expr) => DNFExpression expr where
   toDNF :: expr-> expr
@@ -66,54 +40,50 @@ class (LogicExpression expr) => DNFExpression expr where
 class (LogicExpression expr) => CNFExpression expr where
   toCNF :: expr -> expr
 
-varValInSet :: (Ord vt) => VarSet vt -> vt -> TriStateLogic
-varValInSet (t, f) var
-  | Set.member var t = true
-  | Set.member var f = false
-  | otherwise        = Nothing
-
-
-stimuli :: (Ord vt) => [vt] -> [VarSet vt]
-stimuli v = [(x, complement x) | x <- (stimuli' vars [Set.empty])]
+stimuli :: VarSet -> [VarMap Bool]
+stimuli vars = [Map.fromList [(y, Set.member y x) | y <- vs] | x <- (stimuli' vars [Set.empty])]
   where
-    vars = Set.fromList v
-    complement term = Set.difference vars term
+    vs = Set.elems vars
     stimuli' x xs
       | Set.null x = xs
       | otherwise = stimuli' (Set.drop 1 x) $ ((Set.insert $ Set.elemAt 0 x) <$> xs) ++ xs
 
 
-onSet :: (LogicExpression expr, Ord vt) => expr -> [vt] -> [VarSet vt]
+onSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
 onSet exp vars = fst <$> (filter ((==) (Just True) . snd) $ values exp vars)
 
-offSet :: (LogicExpression expr, Ord vt) => expr -> [vt] -> [VarSet vt]
+offSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
 offSet exp vars = fst <$> (filter ((==) (Just False) . snd) $ values exp vars)
 
-undefSet :: (LogicExpression expr, Ord vt) => expr -> [vt] -> [VarSet vt]
+undefSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
 undefSet exp vars = fst <$> (filter ((==) (Nothing) . snd) $ values exp vars)
 
 areEquivalent :: (LogicExpression expr) => [expr] -> Bool
-areEquivalent [] = true
+areEquivalent [] = True
 areEquivalent (x:xs)
-  | not $ null xs = fromMaybe False . andM $ snd <$> concatMap values' exprs
-  | otherwise = true where
+  | not $ null xs = fromMaybe False $ andB $ snd <$> concatMap values' exprs
+  | otherwise = True where
+      values' :: LogicExpression e => e -> [(VarMap Bool, Maybe Bool)]
       values' exp = values exp $ variables exp
       exprs = (<--> x) <$> xs
 
-values :: (LogicExpression expr, Ord vt) => expr -> [vt] -> [(VarSet vt, TriStateLogic)]
+values :: (LogicExpression expr) => expr -> VarSet -> [(VarMap Bool, Maybe Bool)]
 values exp vars = eval' <$> vals where
   vals = stimuli vars
-  eval' x = (x, evalSet exp x)
+  eval' x = (x, evalLE exp x)
 
 isTautology :: (LogicExpression expr) => expr -> Bool
-isTautology exp = fromMaybe False . andM $ snd <$> (values exp $ variables exp)
+isTautology exp = fromMaybe False . andB $ snd <$> (values exp $ variables exp)
 
 isContradiction :: (LogicExpression expr) => expr -> Bool
-isContradiction exp = fromMaybe False . notM . orM $ snd <$> (values exp $ variables exp)
+isContradiction exp = fromMaybe False . anyB complement $ snd <$> (values exp $ variables exp)
 
-minimizeSet :: (Ord vt) => [VarSet vt] -> [VarSet vt]
-minimizeSet set = Set.elems $ evalState (minimize' set) Set.empty where
-  minimize' :: (Ord vt) => [VarSet vt] -> State (Set.Set (VarSet vt)) (Set.Set (VarSet vt))
+minimizeSet :: [VarMap Bool] -> [VarMap Bool]
+minimizeSet set = setToMap <$> (Set.elems $ evalState (minimize' $ mapToSet set) Set.empty) where
+  mapToSet :: [VarMap Bool] -> [(Set.Set String, Set.Set String)]
+  mapToSet m = (\(x,y) -> (Map.keysSet x, Map.keysSet y)) . Map.partition id <$> m
+  setToMap (x,y) = Map.fromSet (\k -> Set.member k x) $ Set.union x y
+  minimize' :: [(Set.Set String, Set.Set String)] -> State (Set.Set (Set.Set String, Set.Set String)) (Set.Set (Set.Set String, Set.Set String))
   minimize' vars = do
     s <- get
     a <- return $ min' (sort vars) Set.empty
@@ -122,10 +92,12 @@ minimizeSet set = Set.elems $ evalState (minimize' set) Set.empty where
       else do
         put a
         minimize' $ Set.elems a
-  
+
   sort = sortOn (\(a, b) -> negate (Set.size a + Set.size b))
+  (a, a') \\ (b, b') = (a Set.\\ b, a' Set.\\ b')
+  union (a, b) (a', b') = (Set.union a a', Set.union b b')
+  a <\\> b = union (a \\ b) (b \\ a)
   pred x = ((Set.size $ fst x) <= 1) && ((Set.size $ snd x) <= 1)
-  nSet x xs = foldl (\/) x (filter pred ((<\/> x) <$> xs))
+  nSet x xs = foldl (\\) x (filter pred ((<\\> x) <$> xs))
   min' [] res = Set.filter (\x -> x /= (Set.empty, Set.empty)) res
   min' (x:xs) res = min' xs $ Set.union res $ Set.singleton (nSet x xs)
-
