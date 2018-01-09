@@ -1,18 +1,9 @@
-module Data.Logic.Expression.BoolExpr
-  (BoolExpr(..),
-  parseBoolExpr) where
+module Data.Logic.Expression.BoolExpr (BoolExpr(..)) where
 
 import Data.Logic.TriState
 import Data.Logic.Expression.Core
 import qualified Data.Set as Set
 import qualified Data.Map as Map
-
-import Text.Parsec
-import Text.Parsec.String
-import Text.Parsec.Expr
-import Text.Parsec.Token
-import Text.Parsec.Language
-
 
 data BoolExpr = Var String
               | T
@@ -157,60 +148,3 @@ instance Show BoolExpr where
 
     show4 (Xor a b) = show4 a ++ "^" ++ show4 b
     show4 e = show3 e
-
-TokenParser { parens = m_parens,
-              identifier = m_identifier,
-              reservedOp = m_reservedOp,
-              reserved = m_reserved,
-              semiSep1 = m_semiSep1,
-              whiteSpace = m_whiteSpace } =
-  makeTokenParser vlog_expr_def
-
-vlog_expr_def =
-  emptyDef { commentStart = "/*",
-             commentEnd = "*/",
-             commentLine = "//",
-             nestedComments = True,
-             identStart = letter,
-             identLetter = alphaNum,
-             opStart = oneOf "~!&|^",
-             opLetter = oneOf "~!&|^",
-             reservedOpNames = ["~", "!", "&", "&&", "|", "||", "^"] }
-
-notOp s = do
-  m_reservedOp s
-  return complement
-
-andOp s= do
-  m_reservedOp s
-  return (.&.)
-
-orOp s = do
-  m_reservedOp s
-  return (.|.)
-
-xorOp s = do
-  m_reservedOp s
-  return xor
-
-const_term = do
-  a <- oneOf "01"
-  return (if a == '1' then T
-           else Not T) <?> "constant"
-
-opTable = [[Prefix (notOp "!"),
-            Prefix (notOp "~")],
-           [Infix (andOp "&") AssocLeft,
-            Infix (andOp "&&") AssocLeft],
-           [Infix (orOp "|") AssocLeft,
-            Infix (orOp "||") AssocLeft],
-           [Infix (xorOp "^") AssocLeft]]
-
-term = (m_parens parser_top)
-       <|> (Var <$> m_identifier)
-       <|> const_term
-
-parser_top :: Parser BoolExpr
-parser_top = buildExpressionParser opTable term
-
-parseBoolExpr = parse parser_top ""

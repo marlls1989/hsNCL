@@ -24,13 +24,13 @@ trueB = complement $! falseB
 
 instance (Bits b) => Bits (Maybe b) where
   (Just a) .&. (Just b)  = return $! a .&. b
-
   (Just a) .&. Nothing
     | a == zeroBits = return $! zeroBits
     | otherwise     = Nothing
   Nothing  .&. (Just b)
     | b == zeroBits = return $! zeroBits
     | otherwise     = Nothing
+  _ .&. _ = Nothing
 
   (Just a) .|. (Just b) = Just $! a .|. b
   (Just a) .|. Nothing
@@ -39,6 +39,7 @@ instance (Bits b) => Bits (Maybe b) where
   Nothing .|. (Just b)
     | b == zeroBits = Nothing
     | otherwise     = return b
+  _ .|. _ = Nothing
 
   xor (Just a) (Just b) = return $! xor a b
   xor _ _ = Nothing
