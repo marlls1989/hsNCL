@@ -1,9 +1,12 @@
 {
+{-# LANGUAGE OverloadedStrings #-}
 module Data.Logic.Expression.Parser (parseBoolExpr) where
 
 import Data.Logic.Expression.Core
 import Data.Logic.Expression.BoolExpr
 import Data.Logic.Expression.Lex
+import qualified Data.Text as T
+import Data.Yaml
 }
 
 %name parse
@@ -45,4 +48,10 @@ happyError t = alexError $ "Parser error at token " ++ (show t)
 
 parseBoolExpr :: String -> Either String BoolExpr
 parseBoolExpr s = runAlex s parse
+
+instance FromJSON BoolExpr where
+  parseJSON = withText "BoolExpr" parseJSON' where
+    parseJSON' t = case parseBoolExpr $ T.unpack t of
+      Right a -> pure a
+      Left b -> fail b
 }

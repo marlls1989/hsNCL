@@ -4,6 +4,7 @@ import Data.Logic.TriState
 import Data.Logic.Expression.Core
 import qualified Data.Set as Set
 import qualified Data.Map as Map
+import Data.Yaml
 
 data BoolExpr = Var String
               | T
@@ -148,3 +149,7 @@ instance Show BoolExpr where
 
     show4 (Xor a b) = show4 a ++ "^" ++ show4 b
     show4 e = show3 e
+
+instance ToJSON BoolExpr where
+  toJSON = toJSON . show
+  toEncoding = toEncoding . show
