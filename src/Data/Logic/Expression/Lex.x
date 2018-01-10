@@ -20,10 +20,11 @@ tokens :-
   $white+	;
   "("		{ retToken (\_ -> TParL) }
   ")"		{ retToken (\_ -> TParR) }
-  "|"{1,2}	{ retToken (\_ -> TOr) }
-  "&"{1,2}	{ retToken (\_ -> TAnd) }
+  "|"{1,2}|"+"	{ retToken (\_ -> TOr) }
+  "&"{1,2}|"*"	{ retToken (\_ -> TAnd) }
   "^"		{ retToken (\_ -> TXor) }
-  [\!\~]	{ retToken (\_ -> TNot) }
+  [\!\~]	{ retToken (\_ -> TPreNot) }
+  "'"		{ retToken (\_ -> TPosNot) }
   @indent	{ retToken (\s -> TId s) }
   @binDigit	{ retToken (\s -> TBin $ read s) }
 
@@ -31,7 +32,8 @@ tokens :-
 data Token = TOr
            | TAnd
            | TXor
-           | TNot
+           | TPreNot
+           | TPosNot
            | TId String
            | TBin Int
            | TParL

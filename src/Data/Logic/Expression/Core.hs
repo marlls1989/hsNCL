@@ -19,7 +19,7 @@ import Data.Logic.TriState
 import Control.Monad.State
 import Data.List
 import qualified Data.Set as Set
-import qualified Data.Map as Map
+import qualified Data.Map.Strict as Map
 
 type VarMap ot = Map.Map String ot
 type VarSet = Set.Set String

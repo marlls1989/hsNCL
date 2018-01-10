@@ -18,26 +18,30 @@ import Data.Yaml
 %token
   var   { TId $$ }
   cons	{ TBin $$ }
-  '~'	{ TNot }
-  '&'	{ TAnd }
-  '|'	{ TOr }
-  '^'	{ TXor }
-  '('	{ TParL }
-  ')'	{ TParR }
+  "~"	{ TPreNot }
+  "'"	{ TPosNot }
+  "|"	{ TOr }
+  "&"	{ TAnd }
+  "^"	{ TXor }
+  "("	{ TParL }
+  ")"	{ TParR }
 
-%left '^'
-%left '|'
-%left '&'
+%left "~"
+%right "'"
+%left "^"
+%left "|"
+%left "&"
 
 %%
 
-Exp : '(' Exp ')'	{ $2 }
+Exp : "(" Exp ")"	{ $2 }
     | var		{ Var $1 }
     | cons		{ if $1 == 1 then T else Not T }
-    | '~' Exp		{ Not $2 }
-    | Exp '|' Exp	{ Or $1 $3 }
-    | Exp '&' Exp	{ And $1 $3 }
-    | Exp '^' Exp	{ Xor $1 $3 }
+    | Exp "'"		{ Not $1 }
+    | "~" Exp		{ Not $2 }
+    | Exp "|" Exp	{ Or $1 $3 }
+    | Exp "&" Exp	{ And $1 $3 }
+    | Exp "^" Exp	{ Xor $1 $3 }
 
 {
 lexwrap :: (Token -> Alex a) -> Alex a

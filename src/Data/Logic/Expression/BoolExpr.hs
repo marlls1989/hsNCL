@@ -3,7 +3,7 @@ module Data.Logic.Expression.BoolExpr (BoolExpr(..)) where
 import Data.Logic.TriState
 import Data.Logic.Expression.Core
 import qualified Data.Set as Set
-import qualified Data.Map as Map
+import qualified Data.Map.Strict as Map
 import Data.Yaml
 
 data BoolExpr = Var String
