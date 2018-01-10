@@ -23,8 +23,7 @@ tokens :-
   "|"{1,2}|"+"	{ retToken (\_ -> TOr) }
   "&"{1,2}|"*"	{ retToken (\_ -> TAnd) }
   "^"		{ retToken (\_ -> TXor) }
-  [\!\~]	{ retToken (\_ -> TPreNot) }
-  "'"		{ retToken (\_ -> TPosNot) }
+  [\!\~]	{ retToken (\_ -> TNot) }
   @indent	{ retToken (\s -> TId s) }
   @binDigit	{ retToken (\s -> TBin $ read s) }
 
@@ -32,8 +31,7 @@ tokens :-
 data Token = TOr
            | TAnd
            | TXor
-           | TPreNot
-           | TPosNot
+           | TNot
            | TId String
            | TBin Int
            | TParL

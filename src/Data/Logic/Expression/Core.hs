@@ -18,11 +18,13 @@ module Data.Logic.Expression.Core
 import Data.Logic.TriState
 import Control.Monad.State
 import Data.List
+import Data.Set (Set)
 import qualified Data.Set as Set
+import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 
-type VarMap ot = Map.Map String ot
-type VarSet = Set.Set String
+type VarMap ot = Map String ot
+type VarSet = Set String
 
 class (Bits expr) => LogicExpression expr where
   evalLE :: (Bits b) => expr -> VarMap b -> Maybe b
@@ -73,17 +75,17 @@ values exp vars = eval' <$> vals where
   eval' x = (x, evalLE exp x)
 
 isTautology :: (LogicExpression expr) => expr -> Bool
-isTautology exp = fromMaybe False . andB $ snd <$> (values exp $ variables exp)
+isTautology exp = and $ fromMaybe False . snd <$> (values exp $ variables exp)
 
 isContradiction :: (LogicExpression expr) => expr -> Bool
-isContradiction exp = fromMaybe False . anyB complement $ snd <$> (values exp $ variables exp)
+isContradiction exp = not . or $ fromMaybe True . snd <$> (values exp $ variables exp)
 
 minimizeSet :: [VarMap Bool] -> [VarMap Bool]
 minimizeSet set = setToMap <$> (Set.elems $ evalState (minimize' $ mapToSet set) Set.empty) where
-  mapToSet :: [VarMap Bool] -> [(Set.Set String, Set.Set String)]
+  mapToSet :: [VarMap Bool] -> [(Set String, Set String)]
   mapToSet m = (\(x,y) -> (Map.keysSet x, Map.keysSet y)) . Map.partition id <$> m
   setToMap (x,y) = Map.fromSet (\k -> Set.member k x) $ Set.union x y
-  minimize' :: [(Set.Set String, Set.Set String)] -> State (Set.Set (Set.Set String, Set.Set String)) (Set.Set (Set.Set String, Set.Set String))
+  minimize' :: [(Set String, Set String)] -> State (Set (Set String, Set String)) (Set (Set String, Set String))
   minimize' vars = do
     s <- get
     a <- return $ min' (sort vars) Set.empty

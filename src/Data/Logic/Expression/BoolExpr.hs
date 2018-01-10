@@ -76,37 +76,37 @@ instance LogicExpression BoolExpr where
     where
       simplify' (Not (Not e)) = simplify e
       simplify' (Or e1 e2)
-        | isTautology $ e1 --> e2  = simplify e2
-        | isTautology $ e2 --> e1  = simplify e1
+        | isTautology  (e1 --> e2)  = simplify e2
+        | isTautology  (e2 --> e1)  = simplify e1
         | otherwise = simplify e1 .|. simplify e2
       simplify' (And e1 e2)
-        | isTautology $ e1 --> e2  = simplify e1
-        | isTautology $ e2 --> e1  = simplify e2
+        | isTautology (e1 --> e2)  = simplify e1
+        | isTautology (e2 --> e1)  = simplify e2
         | otherwise = simplify e1 .&. simplify e2
       simplify' e = e
 
 
 instance NNFExpression BoolExpr where
-  toNNF = simplify . toNNF' . simplify where
+  toNNF = toNNF' . simplify where
     toNNF' e@T         = e
     toNNF' e@(Not T)   = e
     toNNF' e@(Var _)       = e
     toNNF' e@(Not (Var _)) = e
-    toNNF' (Not (Not e))   = toNNF' e
+    toNNF' (Not (Not e))   = toNNF e
 
-    toNNF' (And e1 e2)       = toNNF' e1 .&. toNNF' e2
-    toNNF' (Not (And e1 e2)) = toNNF' $ complement e1 .|. complement e2
+    toNNF' (And e1 e2)       = toNNF e1 .&. toNNF e2
+    toNNF' (Not (And e1 e2)) = toNNF $ complement e1 .|. complement e2
 
-    toNNF' (Or e1 e2)       = toNNF' e1 .|. toNNF' e2
-    toNNF' (Not (Or e1 e2)) = toNNF' $ complement e1 .&. complement e2
+    toNNF' (Or e1 e2)       = toNNF e1 .|. toNNF e2
+    toNNF' (Not (Or e1 e2)) = toNNF $ complement e1 .&. complement e2
 
-    toNNF' (Xor e1 e2)       = toNNF' $ (e1 .&. complement e2) .|. (complement e1 .&. e2)
-    toNNF' (Not (Xor e1 e2)) = toNNF' $ (e1 .&. e2) .|. (complement e1 .&. complement e2)
+    toNNF' (Xor e1 e2)       = toNNF $ (e1 .&. complement e2) .|. (complement e1 .&. e2)
+    toNNF' (Not (Xor e1 e2)) = toNNF $ (e1 .&. e2) .|. (complement e1 .&. complement e2)
 
 instance DNFExpression BoolExpr where
   toDNF = simplify . toDNF' . toNNF where
-    toDNF' (And e1 e2) = toDNF' e1 `dist` toDNF' e2
-    toDNF' (Or e1 e2) = toDNF' e1 .|. toDNF' e2
+    toDNF' (And e1 e2) = toDNF e1 `dist` toDNF e2
+    toDNF' (Or e1 e2) = toDNF e1 .|. toDNF e2
     toDNF' e = e
 
     dist (Or e11 e12) e2 = (e11 `dist` e2) .|. (e12 `dist` e2)
@@ -115,8 +115,8 @@ instance DNFExpression BoolExpr where
 
 instance CNFExpression BoolExpr where
   toCNF = simplify . toCNF' . toNNF where
-    toCNF' (Or e1 e2) = toCNF' e1 `dist` toCNF' e2
-    toCNF' (And e1 e2) = toCNF' e1 .&. toCNF' e2
+    toCNF' (Or e1 e2) = toCNF e1 `dist` toCNF e2
+    toCNF' (And e1 e2) = toCNF e1 .&. toCNF e2
     toCNF' e = e
 
     dist (And e11 e12) e2 = (e11 `dist` e2) .&. (e12 `dist` e2)
