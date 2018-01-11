@@ -42,10 +42,6 @@ createCellMap = Map.fromListWith combineMap where
   combineMap c@(NCLCell {aliases = a}) (NCLCell {aliases = b}) =
     c {aliases = Set.union a b}
 
-maybeFromEither :: Either a b -> Maybe b
-maybeFromEither (Right x) = Just x
-maybeFromEither (Left _) = Nothing
-
 defaultOffExpr :: Maybe BoolExpr -> Maybe BoolExpr
 defaultOffExpr (Just e) = Just $ foldl (.&.) T $ complement . defineVar <$>
              (Set.elems $ variables $ e)
@@ -67,9 +63,14 @@ createYAMLFile cellList nclExps nclpExps = encode $ defineCellsExpr exps'
                  fixNCLPExpr $ defaultOffExpr $ parse e) |
                 [a,e] <- words <$> lines nclpExps]
 
+reencodeYAMLFile :: FilePath -> Maybe NCLCellsMap -> IO ()
+reencodeYAMLFile _ Nothing = fail "Invalid input"
+reencodeYAMLFile dpath (Just c) = encodeFile dpath cellLib' where
+  cellLib' = emptyNCLLibrary { name = "ascend-st65n",
+                               cells = cells' }
+  cells' = Map.map (\c@(NCLCell {onExpr=(Just ei), offExpr=(Just eo)}) -> c {inPins = Just $ variables $ ei .|. eo, outPins=Just $ Set.singleton "Q"}) c
+
 main = do
-  [cellListF, nclExpF, nclpExpF] <- getArgs
-  cellList <- readFile cellListF
-  ncpExps <- readFile nclExpF
-  nclpExps <- readFile nclpExpF
-  B.putStr $ createYAMLFile cellList ncpExps nclpExps
+  [cellListF, outFile] <- getArgs
+  input <- decodeFile cellListF
+  reencodeYAMLFile outFile input
