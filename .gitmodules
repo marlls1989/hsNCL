@@ -1,0 +1,3 @@
+[submodule "deeps/verilog"]
+	path = deps/verilog
+	url = https://github.com/marlls1989/verilog.git
