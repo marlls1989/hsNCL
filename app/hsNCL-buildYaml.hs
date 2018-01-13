@@ -26,10 +26,11 @@ defineCellsExpr :: [(String, Maybe BoolExpr, Maybe BoolExpr)] -> NCLCellsMap -> 
 defineCellsExpr es map = foldr defineCellExpr' map es
 
 defineCellExpr' :: (String, Maybe BoolExpr, Maybe BoolExpr) -> NCLCellsMap -> NCLCellsMap
-defineCellExpr' (k,on,off) map = Map.adjust adjust' k map where
+defineCellExpr' (k,Just on,Just off) map = Map.adjust adjust' k map where
   adjust' cell@(NCLCell{}) = case k =~ "[SR]{0,1}INCL[A-Z0-9]{I,}" of
     False -> cell {onExpr = on, offExpr = off}
     True ->  cell {onExpr = off, offExpr = on}
+defineCellExpr' _ map = map
 
 fixNCLPExpr :: Maybe BoolExpr -> Maybe BoolExpr
 fixNCLPExpr Nothing = Nothing
@@ -68,7 +69,7 @@ reencodeYAMLFile _ Nothing = fail "Invalid input"
 reencodeYAMLFile dpath (Just c) = encodeFile dpath cellLib' where
   cellLib' = emptyNCLLibrary { name = "ascend-st65n",
                                cells = cells' }
-  cells' = Map.map (\c@(NCLCell {onExpr=(Just ei), offExpr=(Just eo)}) -> c {inPins = Just $ variables $ ei .|. eo, outPins=Just $ Set.singleton "Q"}) c
+  cells' = Map.map (\c@(NCLCell {onExpr=ei, offExpr=eo}) -> c {inPins = variables $ ei .|. eo, outPin="Q"}) c
 
 main = do
   [cellListF, outFile] <- getArgs

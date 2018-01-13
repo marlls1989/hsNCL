@@ -36,8 +36,8 @@ library:
   source-dirs: src
 
 executables:
-  hsNCL-buildYaml:
-    main:                hsNCL-buildYaml.hs
+  hsNCL-generateVerilogLib:
+    main:                hsNCL-generateVerilogLib.hs
     source-dirs:         app
     ghc-options:
     - -threaded
@@ -45,7 +45,6 @@ executables:
     - -with-rtsopts=-N
     dependencies:
     - hsNCL
-    - regex-tdfa
     - bytestring
 
 tests:
