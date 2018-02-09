@@ -138,7 +138,7 @@ instance Show BoolExpr where
     show0 e = "(" ++ show' e ++ ")"
 
     show1 (Not T) = "0"
-    show1 (Not a) = '~' : show1 a
+    show1 (Not a) = '!' : show1 a
     show1 e = show0 e
 
     show2 (And a b) = show2 a ++ "&" ++ show2 b

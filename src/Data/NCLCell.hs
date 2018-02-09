@@ -48,18 +48,18 @@ emptyNCLLibrary = NCLLibrary {
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
 outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins')
   [ Verilog.Output Nothing [outPin]
-  , Verilog.Input  Nothing $ inPins'
+  , Verilog.Input  Nothing inPins'
   , Verilog.Reg    Nothing [(outPin, Nothing)]
-  , Verilog.Table  $ tableLine <$> values function inPins] where
-  inPins' = Set.elems inPins
-  tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
-  tableLine (stimuli, result) =
-    Verilog.TableLine ((showMBool . (\x -> Map.lookup x stimuli)) <$> inPins') (Just '?') (showMBool result)
-  showMBool x = case x of
-    Nothing -> '-'
-    Just True -> '1'
-    Just False -> '0'
-
+  , Verilog.Table  $ tableLine <$> values function inPins]
+  where
+    inPins' = Set.elems inPins
+    tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
+    tableLine (stimuli, result) =
+      Verilog.TableLine ((showMBool . (\x -> Map.lookup x stimuli)) <$> inPins') (Just '?') (showMBool result)
+    showMBool x = case x of
+      Nothing -> '-'
+      Just True -> '1'
+      Just False -> '0'
 
 cellAliasModule :: String -> Set String -> Set String -> [String] -> Verilog.Module
 cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') ([
