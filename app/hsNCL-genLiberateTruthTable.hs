@@ -27,7 +27,7 @@ genCellTT (_,
            NCLCell{aliases=aliases,
                    inPins=inPins,
                    outPins=outPins}) =
-  intercalate "\n" $ genCellTT' <$> Set.elems aliases
+  intercalate "\n" $ genCellTT' <$> Map.keys aliases
   where
   genCellTT' name =
     "* CELL = " ++ name ++ "\n" ++

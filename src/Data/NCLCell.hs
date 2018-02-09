@@ -5,6 +5,8 @@
 module Data.NCLCell (
   NCLCell(..),
   NCLLibrary(..),
+  CharTemplate(..),
+  CellAlias(..),
   NCLCellsMap,
   emptyNCLCell,
   emptyNCLLibrary
@@ -25,25 +27,35 @@ import qualified Data.Set as Set
 
 type NCLCellsMap = Map String NCLCell
 
+data CharTemplate = CharTemplate {
+  slew :: [Float],
+  load :: [Float] } deriving (Generic)
+
+data CellAlias = CellAlias {
+  charTemplate :: Maybe String,
+  pexModel :: Maybe String} deriving (Generic)
+
 data NCLLibrary = NCLLibrary {
   name :: String,
   authors :: [String],
+  charTemplates :: Map String CharTemplate,
   cells :: NCLCellsMap } deriving (Generic)
 
 data NCLCell = NCLCell {
-  aliases :: Set String,
+  aliases :: Map String CellAlias,
   inPins :: Set String,
   outPins :: Map String BoolExpr} deriving (Generic)
 
 emptyNCLCell = NCLCell {
-  aliases = Set.empty,
+  aliases = Map.empty,
   inPins = Set.empty,
   outPins = Map.empty}
 
 emptyNCLLibrary = NCLLibrary {
   name = "",
   authors = [],
-  cells = Map.empty }
+  cells = Map.empty,
+  charTemplates = Map.empty}
 
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
 outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins')
@@ -79,7 +91,7 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
     (name,
       NCLCell{aliases=aliases,
               inPins=inPins,
-              outPins=outPins}) = (outPinsUDPs $ Map.keys outPins) ++ (cellAliasModules $ Set.elems aliases)
+              outPins=outPins}) = (outPinsUDPs $ Map.keys outPins) ++ (cellAliasModules $ Map.keys aliases)
     where
       outPins' = Map.keysSet outPins
       outPinsUDPs :: [String] -> [Verilog.Module]
@@ -91,9 +103,14 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
       cellAliasModules (x:xs) = cellAliasModule x outPins' inPins [name ++ '_':p | p <- Map.keys outPins]
                                 : cellAliasModules xs
 
+instance ToJSON CellAlias
+instance FromJSON CellAlias
 
 instance ToJSON NCLCell
 instance FromJSON NCLCell
+
+instance ToJSON CharTemplate
+instance FromJSON CharTemplate
 
 instance ToJSON NCLLibrary
 instance FromJSON NCLLibrary
