@@ -11,7 +11,7 @@ extra-source-files:
 - ChangeLog.md
 
 # Metadata used when publishing your package
-synopsis:            Tools for asynchronous circuit development
+synopsis:            Toolset for asynchronous circuit development
 category:            Hardware
 
 # To avoid duplicated efforts in documentation and dealing with the
@@ -25,12 +25,13 @@ build-tools:
 
 dependencies:
 - base >= 4.7 && < 5
-- containers
+- containers >= 0.5.11.0
 - mtl
 - array
 - text
 - yaml >= 0.8.25
 - verilog
+- deepseq
 
 library:
   source-dirs: src

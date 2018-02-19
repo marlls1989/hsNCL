@@ -4,10 +4,6 @@ module Data.Logic.TriState
     falseB,
     (<-->),
     (-->),
-    andB,
-    orB,
-    allB,
-    anyB,
     TriStateLogic,
     module Data.Maybe,
     module Data.Bits
@@ -21,6 +17,10 @@ type TriStateLogic = Maybe Bool
 trueB, falseB :: (Bits a) => a
 falseB = zeroBits
 trueB = complement $! falseB
+
+instance (FiniteBits b) => FiniteBits (Maybe b) where
+  finiteBitSize (Just b) = finiteBitSize b
+  finiteBitSize Nothing = 0
 
 instance (Bits b) => Bits (Maybe b) where
   (Just a) .&. (Just b)  = return $! a .&. b
@@ -73,11 +73,3 @@ instance (Bits b) => Bits (Maybe b) where
 (<-->), (-->) :: (Bits a) => a -> a -> a
 a <--> b = complement (a `xor` b)
 a  --> b = (complement a) .|. b
-
-allB, anyB :: (Bits b, Foldable t) => (a -> b) -> t a -> b
-allB f xs = foldr ((.&.) . f) trueB xs
-anyB f xs = foldr ((.|.) . f) falseB xs
-
-andB, orB:: (Bits b, Foldable t) => t b -> b
-andB xs = foldl (.&.) trueB xs
-orB xs = foldl (.|.) falseB xs
