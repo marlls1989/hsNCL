@@ -1,7 +1,6 @@
 module Data.Logic.Expression.Core
-  (onSet,
-   offSet,
-   undefSet,
+  (onCover,
+   offCover,
    areEquivalent,
    isTautology,
    isContradiction,
@@ -14,6 +13,7 @@ module Data.Logic.Expression.Core
    VarMap,
    VarSet) where
 
+import Data.Logic.Cover
 import Data.Logic.TriState
 import Control.Monad.State
 import Data.List
@@ -55,15 +55,11 @@ stimuli vars = [Map.fromList [(y, Set.member y x) | y <- vs] | x <- stimuli']
     vs = Set.elems vars
     stimuli' = Set.toList $ Set.powerSet vars
 
+onCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
+onCover exp vars = Cover vars $ Set.filter ((`Set.isSubsetOf` vars) . Map.keysSet) . getMinterms $ toCover exp
 
-onSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
-onSet exp vars = fst <$> (filter ((==) (Just True) . snd) $ values exp vars)
-
-offSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
-offSet exp vars = fst <$> (filter ((==) (Just False) . snd) $ values exp vars)
-
-undefSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
-undefSet exp vars = fst <$> (filter ((==) (Nothing) . snd) $ values exp vars)
+offCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
+offCover exp = onCover $ complement exp
 
 areEquivalent :: (LogicExpression expr) => [expr] -> Bool
 areEquivalent [] = True

@@ -67,11 +67,16 @@ outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins'
     inPins' = Set.elems inPins
     tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
     tableLine (stimuli, result) =
-      Verilog.TableLine ((showMBool . (\x -> Map.lookup x stimuli)) <$> inPins') (Just '?') (showMBool result)
-    showMBool x = case x of
+      Verilog.TableLine ((showIn . (\x -> Map.lookup x stimuli)) <$> inPins') (Just '?') (showOut result)
+    showOut x = case x of
       Nothing -> '-'
       Just True -> '1'
       Just False -> '0'
+    showIn x = case x of
+      Nothing -> '?'
+      Just True -> '1'
+      Just False -> '0'
+
 
 cellAliasModule :: String -> Set String -> Set String -> [String] -> Verilog.Module
 cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') ([
@@ -81,10 +86,7 @@ cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins
   outPins' = Set.elems outPins
   udpInstances [] = []
   udpInstances (x:xs) = Verilog.Instance x [] ("u_" ++ x) [ (n, Just $ Verilog.Ident n) | n <- outPins' ++ inPins'] : udpInstances xs
-  specifyBlock = Verilog.Specify [(Verilog.PathDelay x y 0.1 0.1) | (x,y) <- bijects inPins' outPins']
-  bijects x y
-    | length x > length y = List.nub $ swap <$> (concatMap (zip y) $ List.permutations x)
-    | otherwise = List.nub $ concatMap (zip x) $ List.permutations y
+  specifyBlock = Verilog.Specify [(Verilog.PathDelay x y 0.1 0.1) | (x,y) <- Set.toList $ Set.cartesianProduct inPins outPins]
 
 instance Verilog.ToVerilogModule (String, NCLCell) where
   toVerilogModuleList
