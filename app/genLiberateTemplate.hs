@@ -47,7 +47,7 @@ genCellAlias :: Set String -> Map String BoolExpr -> (String, CellAlias)
 genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) =
   intercalate "\n" $
   ["define_cell -type mega \\\n" ++
-   "\t-when " ++ (show . simplify $ foldr (.|.) (Not T) outPins) ++ "\\\n" ++
+   "\t-when " ++ (show . simplify $ foldr (.|.) (Not T) outPins) ++ " \\\n" ++
    "\t-input {" ++ (unwords $ Set.elems inPins) ++ "} \\\n" ++
    "\t-output {" ++ (unwords $ Map.keys outPins) ++ "} \\\n" ++
    "\t-pinlist {" ++ (unwords $ (Set.elems inPins ++ Map.keys outPins)) ++ "} \\\n" ++
