@@ -13,7 +13,7 @@ module Data.NCLCell (
   ) where
 
 import Data.Logic.Expression
-import Data.Bits
+import Data.Logic.Cover
 import qualified Language.Verilog as Verilog
 
 import GHC.Generics
@@ -57,12 +57,24 @@ emptyNCLLibrary = NCLLibrary {
   cells = Map.empty,
   charTemplates = Map.empty}
 
+undefCover :: BoolExpr -> VarSet -> Cover
+undefCover exp vars = toCover $ complement (onExpr .|. offExpr) where
+  onExpr, offExpr :: BoolExpr
+  onExpr = fromCover $ onCover exp vars
+  offExpr = fromCover $ offCover exp vars
+
+truthTable :: BoolExpr -> VarSet -> [(VarMap Bool, Maybe Bool)]
+truthTable exp vars = List.sort $ concat
+  [ [(x, Just True)  | x <- Set.toList . getMinterms . minimizeCover $ onCover    exp vars]
+  , [(x, Just False) | x <- Set.toList . getMinterms . minimizeCover $ offCover   exp vars]
+  , [(x, Nothing)    | x <- Set.toList . getMinterms . minimizeCover $ undefCover exp vars]]
+
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
 outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins')
   [ Verilog.Output Nothing [outPin]
   , Verilog.Input  Nothing inPins'
   , Verilog.Reg    Nothing [(outPin, Nothing)]
-  , Verilog.Table  $ tableLine <$> values function inPins]
+  , Verilog.Table  $ tableLine <$> truthTable function inPins]
   where
     inPins' = Set.elems inPins
     tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
@@ -96,14 +108,18 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
               outPins=outPins}) = (outPinsUDPs $ Map.keys outPins) ++ (cellAliasModules $ Map.keys aliases)
     where
       outPins' = Map.keysSet outPins
+
       outPinsUDPs :: [String] -> [Verilog.Module]
       outPinsUDPs [] = []
-      outPinsUDPs (x:xs) = outPinUDP (name ++ '_':x) x (Set.union (Set.delete x outPins') inPins) (outPins Map.! x)
-                           : outPinsUDPs xs
+      outPinsUDPs (x:xs) =
+        outPinUDP (name ++ '_':x) x (Set.union (Set.delete x outPins') inPins) (outPins Map.! x)
+        : outPinsUDPs xs
+
       cellAliasModules :: [String] -> [Verilog.Module]
       cellAliasModules [] = []
-      cellAliasModules (x:xs) = cellAliasModule x outPins' inPins [name ++ '_':p | p <- Map.keys outPins]
-                                : cellAliasModules xs
+      cellAliasModules (x:xs) =
+        cellAliasModule x outPins' inPins [name ++ '_':p | p <- Map.keys outPins]
+        : cellAliasModules xs
 
 instance ToJSON CellAlias
 instance FromJSON CellAlias

@@ -9,6 +9,33 @@ import qualified Data.Set as Set
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 import Data.Yaml
+import qualified Language.Verilog as Verilog
+
+isNegation (Not _) = True
+isNegation _ = False
+
+checkAbsurd (And _ s) = let
+  (n, p) = Set.partition isNegation s
+  in any (\(Not x) -> any (== x) p) n
+checkAbsurd _ = False
+
+checkTautology (Or _ s) = let
+  (n, p) = Set.partition isNegation s
+  in any (\(Not x) -> any (== x) p) n
+checkTautology _ = False
+
+
+fixBoolExpr e@(And v s)
+  | Set.size s == 1 = fixBoolExpr $ Set.elemAt 0 s
+  | checkAbsurd e = Not T
+  | otherwise = foldr (.&.) T $ Set.map fixBoolExpr s
+fixBoolExpr e@(Or v s)
+  | Set.size s == 1 = fixBoolExpr $ Set.elemAt 0 s
+  | checkTautology e = T
+  | otherwise = foldr (.|.) (Not T) $ Set.map fixBoolExpr s
+fixBoolExpr (Not (Not e)) = fixBoolExpr e
+fixBoolExpr (Not e) = Not $ fixBoolExpr e
+fixBoolExpr e = e
 
 data BoolExpr = Var String
               | T
@@ -71,19 +98,10 @@ instance LogicExpression BoolExpr where
   variables (Not e) = variables e
   variables (And v _) = v
   variables (Or v _) = v
-
-  simplify (And v s)
-    | Set.size s == 1 = Set.elemAt 0 s
-    | otherwise = And v $ Set.map simplify s
-  simplify (Or v s)
-    | Set.size s == 1 = Set.elemAt 0 s
-    | otherwise = Or v $ Set.map simplify s
-  simplify (Not (Not e)) = simplify e
-  simplify (Not e) = Not $ simplify e
-  simplify e = e
+  simplify = fromCover . minimizeCover . toCover
 
 instance NNFExpression BoolExpr where
-  toNNF = simplify . toNNF' where
+  toNNF = fixBoolExpr . toNNF' where
     toNNF' (Not (Not e))    = toNNF' e
     toNNF' (And vb e)       = And vb $ Set.map toNNF' e
     toNNF' (Not (And vb e)) = toNNF' $ foldr (.|.) (Not T) $ Set.map complement e
@@ -92,7 +110,7 @@ instance NNFExpression BoolExpr where
     toNNF' e = e
 
 instance DNFExpression BoolExpr where
-  toDNF = simplify . toDNF' . toNNF where
+  toDNF = fixBoolExpr . toDNF' . toNNF where
     toDNF' (Or _ es) = foldr (.|.) (Not T) $ Set.map toDNF' es
     toDNF' (And _ es) = foldr (.|.) (Not T) $ foldr dist (Set.singleton T) $ Set.map (orSet . toDNF') es
     toDNF' e = e
@@ -115,6 +133,36 @@ instance ToCover BoolExpr where
     and' = foldr (.&.) T . Map.mapWithKey and''
     and'' key val = if val then Var key else Not (Var key)
 
+instance Verilog.ToVerilogExpression BoolExpr where
+  toVerilogExpression = show' where
+    show' e@(T) = show0 e
+    show' e@(Var _) = show0 e
+    show' e@(Not _) = show1 e
+    show' e@(And _ _) = show2 e
+    show' e@(Or _ _) = show3 e
+
+    show0 (T) = Verilog.ConstBool True
+    show0 (Var a) = Verilog.Ident a
+    show0 e = show' e
+
+    show1 (Not T) = Verilog.ConstBool False
+    show1 (Not a) = Verilog.UniOp Verilog.Not $ show1 a
+    show1 e = show0 e
+
+    show2 (And _ es) = let
+      and' a b = case b of
+        (Verilog.ConstBool True) -> a
+        e -> Verilog.BinOp Verilog.And e a
+      in foldr and' (Verilog.ConstBool True) $ show2 <$> Set.elems es
+    show2 e = show1 e
+
+    show3 (Or _ es) = let
+      or' a b = case b of
+        (Verilog.ConstBool False) -> a
+        e -> Verilog.BinOp Verilog.Or e a
+      in foldr or' (Verilog.ConstBool False) $ show3 <$> Set.elems es
+    show3 e = show2 e
+
 instance Show BoolExpr where
   show = show' where
     show' e@(T) = show0 e
@@ -131,13 +179,11 @@ instance Show BoolExpr where
     show1 (Not a) = '!' : show1 a
     show1 e = show0 e
 
-    show2 (And _ es) = List.intercalate "&" $ Set.toList $ Set.map show2 es
+    show2 (And _ es) = List.intercalate "*" $ Set.toList $ Set.map show2 es
     show2 e = show1 e
 
-    show3 (Or _ es) = List.intercalate "|" $ Set.toList $ Set.map show3 es
+    show3 (Or _ es) = List.intercalate "+" $ Set.toList $ Set.map show3 es
     show3 e = show2 e
-
-    show4 e = show3 e
 
 instance ToJSON BoolExpr where
   toJSON = toJSON . show

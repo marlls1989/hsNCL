@@ -58,8 +58,8 @@ executables:
     - hsNCL
     - yaml
     - verilog
-  hsNCL-buildYaml:
-    main:                hsNCL-buildYaml.hs
+  genLiberateTemplate:
+    main:                genLiberateTemplate.hs
     source-dirs:         app
     ghc-options:
     - -threaded
@@ -68,8 +68,6 @@ executables:
     dependencies:
     - hsNCL
     - yaml
-    - verilog
-    - bytestring
 
 tests:
   hsNCL-test:

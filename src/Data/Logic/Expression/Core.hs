@@ -56,7 +56,9 @@ stimuli vars = [Map.fromList [(y, Set.member y x) | y <- vs] | x <- stimuli']
     stimuli' = Set.toList $ Set.powerSet vars
 
 onCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
-onCover exp vars = Cover vars $ Set.filter ((`Set.isSubsetOf` vars) . Map.keysSet) . getMinterms $ toCover exp
+onCover exp vars = Cover vars' minterms where
+  vars' = foldr (Set.union . Map.keysSet) Set.empty minterms
+  minterms = Set.filter ((`Set.isSubsetOf` vars) . Map.keysSet) . getMinterms $ toCover exp
 
 offCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
 offCover exp = onCover $ complement exp
