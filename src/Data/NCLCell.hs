@@ -12,8 +12,7 @@ module Data.NCLCell (
   emptyNCLLibrary
   ) where
 
-import Data.Logic.Expression
-import Data.Logic.Cover
+import Data.Logic
 import qualified Language.Verilog as Verilog
 
 import GHC.Generics
@@ -57,17 +56,11 @@ emptyNCLLibrary = NCLLibrary {
   cells = Map.empty,
   charTemplates = Map.empty}
 
-undefCover :: BoolExpr -> VarSet -> Cover
-undefCover exp vars = toCover $ complement (onExpr .|. offExpr) where
-  onExpr, offExpr :: BoolExpr
-  onExpr = fromCover $ onCover exp vars
-  offExpr = fromCover $ offCover exp vars
-
 truthTable :: BoolExpr -> VarSet -> [(VarMap Bool, Maybe Bool)]
 truthTable exp vars = List.sort $ concat
-  [ [(x, Just True)  | x <- Set.toList . getMinterms . minimizeCover $ onCover    exp vars]
-  , [(x, Just False) | x <- Set.toList . getMinterms . minimizeCover $ offCover   exp vars]
-  , [(x, Nothing)    | x <- Set.toList . getMinterms . minimizeCover $ undefCover exp vars]]
+  [ [(x, Just True)  | x <- Set.toList . getMinterms $ minOnCover    exp vars]
+  , [(x, Just False) | x <- Set.toList . getMinterms $ minOffCover   exp vars]
+  , [(x, Nothing)    | x <- Set.toList . getMinterms $ minUndefCover exp vars]]
 
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
 outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins')

@@ -1,7 +1,11 @@
-module Data.Logic.Expression.BoolExpr (BoolExpr(..)) where
+module Data.Logic.Expression.BoolExpr
+  ( BoolExpr (..)
+  , ToBoolExpr (..)
+  ) where
 
-import Data.Logic.Cover
 import Data.Logic.TriState
+import Data.Logic.Cover.Core
+import Data.Logic.Cover.Minimization
 import Data.Logic.Expression.Core
 import qualified Data.List as List
 import Data.Set (Set)
@@ -42,6 +46,10 @@ data BoolExpr = Var String
               | Not BoolExpr
               | And VarSet (Set BoolExpr)
               | Or  VarSet (Set BoolExpr) deriving (Eq, Ord)
+
+class ToBoolExpr a where
+  toBoolExpr :: a -> BoolExpr
+  fromBoolExpr :: BoolExpr -> a
 
 instance Bits BoolExpr where
   complement (Not a) = a
@@ -100,6 +108,25 @@ instance LogicExpression BoolExpr where
   variables (Or v _) = v
   simplify = fromCover . minimizeCover . toCover
 
+instance ToCover BoolExpr where
+  toCover e = Cover (variables e) $ cubes e where
+    cubes e = case toDNF e of
+      T -> Set.singleton Map.empty
+      Not T -> Set.empty
+      Var v -> Set.singleton $ Map.singleton v True
+      Not (Var v) -> Set.singleton $ Map.singleton v False
+      Or _ s -> Set.unions $ cubes <$> Set.toList s
+      And _ s -> Set.singleton . Map.unions $ minterms' <$> Set.toList s where
+        minterms' (Var v) = Map.singleton v True
+        minterms' (Not (Var v)) = Map.singleton v False
+  fromCover = foldr (.|.) (Not T) . Set.map and' . getMinterms where
+    and' = foldr (.&.) T . Map.mapWithKey and''
+    and'' key val = if val then Var key else Not (Var key)
+
+instance ToBoolExpr Cover where
+  fromBoolExpr = toCover
+  toBoolExpr = fromCover
+
 instance NNFExpression BoolExpr where
   toNNF = fixBoolExpr . toNNF' where
     toNNF' (Not (Not e))    = toNNF' e
@@ -117,21 +144,6 @@ instance DNFExpression BoolExpr where
     orSet (Or _ es) = es
     orSet e = Set.singleton e
     dist x y = Set.map (uncurry (.&.)) $ Set.cartesianProduct x y
-
-instance ToCover BoolExpr where
-  toCover e = Cover (variables e) $ cubes e where
-    cubes e = case toDNF e of
-      T -> Set.singleton Map.empty
-      Not T -> Set.empty
-      Var v -> Set.singleton $ Map.singleton v True
-      Not (Var v) -> Set.singleton $ Map.singleton v False
-      Or _ s -> Set.unions $ cubes <$> Set.toList s
-      And _ s -> Set.singleton . Map.unions $ minterms' <$> Set.toList s where
-        minterms' (Var v) = Map.singleton v True
-        minterms' (Not (Var v)) = Map.singleton v False
-  fromCover = foldr (.|.) (Not T) . Set.map and' . getMinterms where
-    and' = foldr (.&.) T . Map.mapWithKey and''
-    and'' key val = if val then Var key else Not (Var key)
 
 instance Verilog.ToVerilogExpression BoolExpr where
   toVerilogExpression = show' where
@@ -188,3 +200,7 @@ instance Show BoolExpr where
 instance ToJSON BoolExpr where
   toJSON = toJSON . show
   toEncoding = toEncoding . show
+
+{-# RULES
+"fromCover/toCover" forall bs. fromCover (toCover bs) = bs
+#-}

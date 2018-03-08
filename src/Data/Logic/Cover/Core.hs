@@ -1,0 +1,28 @@
+{-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE TypeSynonymInstances #-}
+module Data.Logic.Cover.Core
+  ( module Data.Logic.Expression.Core
+  , Cover(..)
+  , ToCover(..)
+  ) where
+
+
+import Data.Logic.Expression.Core
+
+import Data.Set (Set)
+import qualified Data.Set as Set
+
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
+
+data Cover = Cover { getVariables :: VarSet
+                   , getMinterms  :: Minterms } deriving (Eq, Ord, Show)
+
+class ToCover a where
+  toCover   :: a -> Cover
+  fromCover :: Cover -> a
+
+instance ToCover Minterm where
+  toCover m = Cover (Map.keysSet m) $ Set.singleton m
+  fromCover = error "(fromCover :: Cover -> Minterm) not implemented"
+
