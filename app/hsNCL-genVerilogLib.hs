@@ -30,14 +30,14 @@ header name authors =
 
 
 generateLibVerilog :: NCLLibrary -> String
-generateLibVerilog (NCLLibrary {cells=cells,authors=authors,name=name}) = (header name authors) ++
-  (intercalate "\n" $ show <$> (concat $ toVerilogModuleList <$> Map.toList cells))
+generateLibVerilog NCLLibrary {cells=cells,authors=authors,name=name} = header name authors ++
+  intercalate "\n" (show <$> (concat $ toVerilogModuleList <$> Map.toList cells))
 
 main = do
   [inF] <- getArgs
   yaml <- decodeFileEither inF
   case yaml of
-    Left err -> do
+    Left err ->
       errorWithoutStackTrace $ prettyPrintParseException err
-    Right result -> do
+    Right result ->
       putStr $ generateLibVerilog result

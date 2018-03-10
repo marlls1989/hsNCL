@@ -18,15 +18,15 @@ import Data.Function
 import Control.Monad
 import Control.Monad.State
 
+-- Need to implement Espresso version
 minimizeCover, minimiseCover :: Cover -> Cover
-minimizeCover c = Cover variables minterms where
-  variables = Set.foldr (\x y -> Set.union y $ Map.keysSet x) Set.empty minterms
-  minterms = brutalMinimize $ getMinterms c
+minimizeCover = brutalMinimizeCover
 minimiseCover = minimizeCover
+{-# INLINE minimizeCover #-}
+{-# INLINE minimiseCover #-}
 
 brutalMinimizeCover :: Cover -> Cover
-brutalMinimizeCover c = Cover variables minterms where
-  variables = Set.foldr (\x y -> Set.union y $ Map.keysSet x) Set.empty minterms
+brutalMinimizeCover c = Cover (getVariables c) minterms where
   minterms = brutalMinimize $ getMinterms c
 
 brutalMinimize :: Minterms -> Minterms
@@ -51,5 +51,6 @@ mergeMinterms = Set.fromList . concatMap merge' . groupBy ((==) `on` Map.keysSet
 reduceMinterms :: Minterms -> Minterms
 reduceMinterms = let
   sortMinterms = sortBy (comparing (negate . Map.size)) . Set.toList
+  reduceMinterms' :: Minterm -> [Minterm] -> [Minterm]
   reduceMinterms' x ys = if any (`Map.isSubmapOf` x) ys then ys else x:ys
   in Set.fromList . foldr reduceMinterms' [] . sortMinterms

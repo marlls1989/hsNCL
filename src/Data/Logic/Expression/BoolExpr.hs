@@ -16,16 +16,16 @@ import Data.Yaml
 import qualified Language.Verilog as Verilog
 
 isNegation (Not _) = True
-isNegation _ = False
+isNegation _       = False
 
 checkAbsurd (And _ s) = let
   (n, p) = Set.partition isNegation s
-  in any (\(Not x) -> any (== x) p) n
+  in any (\(Not x) -> elem x p) n
 checkAbsurd _ = False
 
 checkTautology (Or _ s) = let
   (n, p) = Set.partition isNegation s
-  in any (\(Not x) -> any (== x) p) n
+  in any (\(Not x) -> elem x p) n
 checkTautology _ = False
 
 
@@ -73,7 +73,6 @@ instance Bits BoolExpr where
   a       .|. Or vb b = Or (Set.union vb $ variables a) (Set.insert a b)
   a       .|. b       = Or (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
 
-
   T       `xor` b       = Not b
   a       `xor` T       = Not a
   (Not T) `xor` b       = b
@@ -94,13 +93,13 @@ instance Bits BoolExpr where
 
 instance LogicExpression BoolExpr where
   evalLE e map = eval' e where
-    eval' (T) = trueB
+    eval' T = trueB
     eval' (Var v) = map Map.!? v
     eval' (Not a) = complement $ eval' a
     eval' (And _ xs) = foldr (\x y-> y .&. eval' x) trueB xs
     eval' (Or _ xs) = foldr (\x y -> y .|. eval' x) falseB xs
 
-  defineVar id = Var id
+  defineVar = Var
 
   variables (Var s) = Set.singleton s
   variables (Not e) = variables e
@@ -147,13 +146,13 @@ instance DNFExpression BoolExpr where
 
 instance Verilog.ToVerilogExpression BoolExpr where
   toVerilogExpression = show' where
-    show' e@(T) = show0 e
+    show' e@T = show0 e
     show' e@(Var _) = show0 e
     show' e@(Not _) = show1 e
     show' e@(And _ _) = show2 e
     show' e@(Or _ _) = show3 e
 
-    show0 (T) = Verilog.ConstBool True
+    show0 T = Verilog.ConstBool True
     show0 (Var a) = Verilog.Ident a
     show0 e = show' e
 
@@ -177,13 +176,13 @@ instance Verilog.ToVerilogExpression BoolExpr where
 
 instance Show BoolExpr where
   show = show' where
-    show' e@(T) = show0 e
+    show' e@T = show0 e
     show' e@(Var _) = show0 e
     show' e@(Not _) = show1 e
     show' e@(And _ _) = show2 e
     show' e@(Or _ _) = show3 e
 
-    show0 (T) = "1"
+    show0 T = "1"
     show0 (Var a) = a
     show0 e = "(" ++ show' e ++ ")"
 
@@ -201,6 +200,7 @@ instance ToJSON BoolExpr where
   toJSON = toJSON . show
   toEncoding = toEncoding . show
 
-{-# RULES
-"fromCover/toCover" forall bs. fromCover (toCover bs) = bs
-#-}
+instance Monoid BoolExpr where
+  mempty = Not T
+  mappend = (.|.)
+

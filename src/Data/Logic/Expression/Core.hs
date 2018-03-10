@@ -25,7 +25,7 @@ import qualified Data.Map.Strict as Map
 type VarMap ot = Map String ot
 type VarSet = Set String
 
-type Minterm = Map String Bool
+type Minterm = VarMap Bool
 type Minterms = Set Minterm
 
 class (Bits expr) => LogicExpression expr where
@@ -70,7 +70,7 @@ values exp vars = eval' <$> vals where
   eval' x = (x, evalLE exp x)
 
 isTautology :: (LogicExpression expr) => expr -> Maybe Bool
-isTautology exp = foldr (liftM2 (&&)) (Just True) $ snd <$> (values exp $ variables exp)
+isTautology exp = foldr (liftM2 (&&)) (Just True) $ snd <$> values exp (variables exp)
 
 isContradiction :: (LogicExpression expr) => expr -> Maybe Bool
-isContradiction exp = liftM not $ foldr (liftM2 (||)) (Just False) $ snd <$> (values exp $ variables exp)
+isContradiction exp = fmap not $ foldr (liftM2 (||)) (Just False) $ snd <$> values exp (variables exp)

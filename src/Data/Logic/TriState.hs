@@ -56,7 +56,7 @@ instance (Bits b) => Bits (Maybe b) where
   bit i = return $! bit i
 
   testBit (Just x) = testBit x
-  testBit Nothing = \_ -> False
+  testBit Nothing = const False
 
   bitSizeMaybe Nothing = Nothing
   bitSizeMaybe (Just x) = bitSizeMaybe x
@@ -66,10 +66,10 @@ instance (Bits b) => Bits (Maybe b) where
 
   isSigned Nothing = False
   isSigned (Just x) = isSigned x
-  
+
   popCount Nothing  = 0
   popCount (Just x) = popCount x
 
 (<-->), (-->) :: (Bits a) => a -> a -> a
 a <--> b = complement (a `xor` b)
-a  --> b = (complement a) .|. b
+a  --> b = complement a .|. b

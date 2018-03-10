@@ -16,32 +16,31 @@ main = do
   [inF] <- getArgs
   yaml <- decodeFileEither inF
   case yaml of
-    Left err -> do
+    Left err ->
       errorWithoutStackTrace $ prettyPrintParseException err
-    Right result -> do
+    Right result ->
       putStr $ genTemplate result
 
 genTemplate :: NCLLibrary -> String
 genTemplate NCLLibrary{cells=cells, charTemplates=charTemplates} =
-  (unlines $ genCharTemplate <$> Map.toList charTemplates) ++
-  (unlines $ genCell <$> Map.elems cells)
+  unlines $ (genCharTemplate <$> Map.toList charTemplates) ++ (genCell <$> Map.elems cells)
 
 genCharTemplate :: (String, CharTemplate) -> String
 genCharTemplate (name, CharTemplate{slew=slew, load=load}) =
   "define_template -type delay \\\n" ++
-  "\t-index_1 {" ++ (unwords $ show <$> slew) ++ "} \\\n" ++
-  "\t-index_2 {" ++ (unwords $ show <$> load) ++ "} \\\n" ++
+  "\t-index_1 {" ++ unwords (show <$> slew) ++ "} \\\n" ++
+  "\t-index_2 {" ++ unwords (show <$> load) ++ "} \\\n" ++
   "\tdelay_template_" ++ name
   ++ "\n\n" ++
   "define_template -type power \\\n" ++
-  "\t-index_1 {" ++ (unwords $ show <$> slew) ++ "} \\\n" ++
-  "\t-index_2 {" ++ (unwords $ show <$> load) ++ "} \\\n" ++
+  "\t-index_1 {" ++ unwords (show <$> slew) ++ "} \\\n" ++
+  "\t-index_2 {" ++ unwords (show <$> load) ++ "} \\\n" ++
   "\tpower_template_" ++ name ++ "\n"
 
 genCell :: NCLCell -> String
 genCell NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
   intercalate "\n" $ (genCellAlias inPins outPins <$> Map.toList aliases) ++
-  (concatMap (genDynamicArcs inPins outPins cellName) arcs) ++
+  concatMap (genDynamicArcs inPins outPins cellName) arcs ++
   genStaticArcs inPins outPins cellName
   where
     cellName = Map.keys aliases
@@ -76,8 +75,8 @@ filterMinterms' related = Set.filter (related `Map.notMember`) . getMinterms
 genStaticArcs :: VarSet -> Map String BoolExpr -> [String] -> [String]
 genStaticArcs inPins outPins cellName =
   ["define_leakage \\\n" ++
-   "\t-when \"" ++ (staticWhen cover) ++ "\" \\\n" ++
-   "\t{ " ++ (intercalate " \\\n\t  " cellName) ++ " }\n"
+   "\t-when \"" ++ staticWhen cover ++ "\" \\\n" ++
+   "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
   | cover <- defined ++ undefined]
   where
     (limbo, defined) = partition ((Nothing ==) . evalLE combinedExprs) $ stimuli inPins
@@ -91,7 +90,7 @@ genStaticArcs inPins outPins cellName =
     staticWhen m = let
       vars = Map.keysSet m
       cover = Cover vars $ Set.singleton m
-      in show $ (fromCover cover :: BoolExpr)
+      in show (fromCover cover :: BoolExpr)
 
 genDynamicArcs, genTransitionArcs, genHiddenArcs ::
   VarSet -> Map String BoolExpr -> [String] -> (String, String) -> [String]
@@ -101,15 +100,15 @@ genDynamicArcs inPins outPins cellName arc =
 
 genTransitionArcs inPins outPins cellName (inPin, outPin) =
   ["define_arc \\\n" ++
-   "\t-pinlist {" ++ (unwords pins) ++ "} \\\n" ++
-   "\t-vector {" ++ (genVector' cover) ++ "} \\\n" ++
+   "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
+   "\t-vector {" ++ genVector' cover ++ "} \\\n" ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
-   "\t{ " ++ (intercalate " \\\n\t  " cellName) ++ " }\n"
+   "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
   | cover <- onCover' ++ offCover']
   where
     pins = Set.elems inPins ++ Map.keys outPins
-    outPinExp = (outPins Map.! outPin)
+    outPinExp = outPins Map.! outPin
 
     onCover'  = Map.insert outPin True <$>
       (Set.elems . filterMinterms inPin $ minOnCover outPinExp inPins)
@@ -121,22 +120,22 @@ genTransitionArcs inPins outPins cellName (inPin, outPin) =
 
 genHiddenArcs inPins outPins cellName (inPin, outPin) =
     ["define_arc -type hidden \\\n" ++
-     "\t-pinlist {" ++ (unwords pins) ++ "} \\\n" ++
-     "\t-vector {" ++ (genVector' cover) ++ "} \\\n" ++
-     "\t-when \"" ++ (hiddenWhen cover) ++ "\" \\\n" ++
+     "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
+     "\t-vector {" ++ genVector' cover ++ "} \\\n" ++
+     "\t-when \"" ++ hiddenWhen cover ++ "\" \\\n" ++
      "\t-pin " ++ inPin ++ " \\\n" ++
-     "\t{ " ++ (intercalate " \\\n\t  " cellName) ++ " }\n"
+     "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
     | cover <- hiddenCover']
   where
     pins = Set.elems inPins ++ Map.keys outPins
-    outPinExp = (outPins Map.! outPin)
+    outPinExp = outPins Map.! outPin
     genVector' = genVector pins [inPin, outPin]
 
     hiddenWhen m = let
       minterm = Map.delete inPin m
       vars = Map.keysSet minterm
       cover = Cover vars $ Set.singleton minterm
-      in show $ (fromCover cover :: BoolExpr)
+      in show (fromCover cover :: BoolExpr)
 
     undefCover' = minUndefCover outPinExp inPins
 

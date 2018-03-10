@@ -37,3 +37,4 @@ undefCover exp vars = toCover $ nor onExpr offExpr  where
   offExpr = toBoolExpr (offCover exp vars)
 minUndefCover expr = minimizeCover . undefCover expr
 {-# INLINE minUndefCover #-}
+
