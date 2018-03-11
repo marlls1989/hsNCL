@@ -19,8 +19,8 @@ import Control.Monad
 import Control.Monad.State
 
 -- Need to implement Espresso version
-minimizeCover, minimiseCover :: Cover -> Cover
-minimizeCover = brutalMinimizeCover
+minimizeCover, minimiseCover :: (ToCover cover) => cover -> cover
+minimizeCover = fromCover . brutalMinimizeCover . toCover
 minimiseCover = minimizeCover
 {-# INLINE minimizeCover #-}
 {-# INLINE minimiseCover #-}
@@ -38,10 +38,10 @@ brutalMinimize = (`evalState` Set.empty) . brutalMinimize' where
       then return input
       else do
         put input
-        brutalMinimize' (reduceMinterms $ mergeMinterms input)
+        brutalMinimize' . reduceMinterms $ mergeMinterms input
 
 mergeMinterms :: Minterms -> Minterms
-mergeMinterms = Set.fromList . concatMap merge' . groupBy ((==) `on` Map.keysSet) . Set.toList where
+mergeMinterms = Set.fromList . concatMap merge' . groupBy (Set.isSubsetOf `on` Map.keysSet) . sortOn Map.keysSet . Set.toList where
   merge' [] = []
   merge' (x:xs) = let
     diffs = Map.differenceWith (\a b -> if a == b then Nothing else Just a) x <$> xs
@@ -50,7 +50,7 @@ mergeMinterms = Set.fromList . concatMap merge' . groupBy ((==) `on` Map.keysSet
 
 reduceMinterms :: Minterms -> Minterms
 reduceMinterms = let
-  sortMinterms = sortBy (comparing (negate . Map.size)) . Set.toList
+  sortMinterms = sortOn (negate . Map.size) . Set.toList
   reduceMinterms' :: Minterm -> [Minterm] -> [Minterm]
   reduceMinterms' x ys = if any (`Map.isSubmapOf` x) ys then ys else x:ys
   in Set.fromList . foldr reduceMinterms' [] . sortMinterms

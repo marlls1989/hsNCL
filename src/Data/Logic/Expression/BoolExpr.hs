@@ -77,7 +77,7 @@ instance Bits BoolExpr where
   a       `xor` T       = Not a
   (Not T) `xor` b       = b
   a       `xor` (Not T) = a
-  a       `xor` b       = (a .&. complement b) .|. (b .&. complement a)
+  a       `xor` b       = (a .|. b) .&. complement (a .&. b)
 
   shift x _ = x
   rotate x _ = x
@@ -105,7 +105,7 @@ instance LogicExpression BoolExpr where
   variables (Not e) = variables e
   variables (And v _) = v
   variables (Or v _) = v
-  simplify = fromCover . minimizeCover . toCover
+  simplify = minimizeCover
 
 instance ToCover BoolExpr where
   toCover e = Cover (variables e) $ cubes e where
@@ -199,6 +199,10 @@ instance Show BoolExpr where
 instance ToJSON BoolExpr where
   toJSON = toJSON . show
   toEncoding = toEncoding . show
+
+instance ToBoolExpr BoolExpr where
+  toBoolExpr = id
+  fromBoolExpr = id
 
 instance Monoid BoolExpr where
   mempty = Not T

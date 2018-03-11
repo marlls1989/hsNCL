@@ -27,10 +27,13 @@ instance ToCover Minterm where
   toCover m = Cover (Map.keysSet m) $ Set.singleton m
   fromCover = error "(fromCover :: Cover -> Minterm) not implemented"
 
+instance ToCover Cover where
+  toCover = id
+  fromCover = id
+
 instance Monoid Cover where
   mappend a b = Cover (Set.unions $ getVariables <$> [a, b]) $ Set.unions $ getMinterms <$> [a, b]
   mempty = Cover Set.empty Set.empty
 
 isCoveredBy :: Minterm -> Cover -> Bool
 isCoveredBy min = any (`Map.isSubmapOf` min) . getMinterms
-
