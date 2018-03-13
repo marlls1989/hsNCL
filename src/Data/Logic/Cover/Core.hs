@@ -27,6 +27,11 @@ instance ToCover Minterm where
   toCover m = Cover (Map.keysSet m) $ Set.singleton m
   fromCover = error "(fromCover :: Cover -> Minterm) not implemented"
 
+instance ToCover Minterms where
+  toCover m = Cover vars m where
+    vars = foldMap Map.keysSet m
+  fromCover = getMinterms
+
 instance ToCover Cover where
   toCover = id
   fromCover = id

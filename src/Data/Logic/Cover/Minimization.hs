@@ -1,7 +1,9 @@
 module Data.Logic.Cover.Minimization
   ( minimizeCover
   , minimiseCover
-  , brutalMinimizeCover) where
+  , brutalMinimizeCover
+  , maximizeCover
+  , maximiseCover) where
 
 import Data.Logic.Cover.Core
 
@@ -54,3 +56,19 @@ reduceMinterms = let
   reduceMinterms' :: Minterm -> [Minterm] -> [Minterm]
   reduceMinterms' x ys = if any (`Map.isSubmapOf` x) ys then ys else x:ys
   in Set.fromList . foldr reduceMinterms' [] . sortMinterms
+
+maximizeCover, maximiseCover :: (ToCover cover) => cover -> cover
+maximizeCover = fromCover . maximizeCover' . toCover
+maximiseCover = maximizeCover
+{-# INLINE maximizeCover #-}
+{-# INLINE maximiseCover #-}
+
+maximizeCover' c@Cover{getVariables=variables} = Cover variables expansions where
+  minterms' = Set.elems $ getMinterms c
+  variables' = Set.elems variables
+  expansions = Set.fromList $ foldr expansions' minterms' variables'
+  expansions' v = concatMap $ expansion v
+  expansion v m = case m Map.!? v of
+    Nothing -> [Map.insert v True m,
+                Map.insert v False m]
+    Just _ ->  [m]

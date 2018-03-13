@@ -9,7 +9,8 @@ module Data.NCLCell (
   CellAlias(..),
   NCLCellsMap,
   emptyNCLCell,
-  emptyNCLLibrary
+  emptyNCLLibrary,
+  cellValidCover
   ) where
 
 import Data.Logic
@@ -18,6 +19,7 @@ import qualified Language.Verilog as Verilog
 import GHC.Generics
 import Data.Yaml
 import Data.Tuple
+import Data.List
 import qualified Data.List as List
 import Data.Map (Map)
 import qualified Data.Map as Map
@@ -48,7 +50,7 @@ data NCLCell = NCLCell {
 
 -- TODO: Need rewrite
 cellValidCover :: NCLCell -> Cover
-cellValidCover cell = toCover . simplify . foldr ((.|.) . pinValidCover) (Not T) $ Map.toList $ outPins cell
+cellValidCover cell = toCover . simplify . foldMap pinValidCover $ Map.toList $ outPins cell
   where
     pinValidCover (name, expr) = let
       onExpr = (toBoolExpr . onCover expr $ inPins cell) .&. defineVar name
