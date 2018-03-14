@@ -2,6 +2,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 module Data.Logic.Expression.Parser (parseBoolExpr) where
 
+import Data.Bits
 import Data.Logic.Expression.Core
 import Data.Logic.Expression.BoolExpr
 import Data.Logic.Expression.Lex
@@ -33,13 +34,14 @@ import Data.Yaml
 
 %%
 
+Exp :: { BoolExpr }
 Exp : "(" Exp ")"	{ $2 }
     | var		{ Var $1 }
-    | cons		{ if $1 == 1 then T else Not T }
-    | "~" Exp		{ Not $2 }
-    | Exp "|" Exp	{ Or $1 $3 }
-    | Exp "&" Exp	{ And $1 $3 }
-    | Exp "^" Exp	{ Xor $1 $3 }
+    | cons		{ if $1 == 0 then Not T else T }
+    | "~" Exp		{ complement $2 }
+    | Exp "|" Exp	{ $1 .|. $3 }
+    | Exp "&" Exp	{ $1 .&. $3 }
+    | Exp "^" Exp	{ xor $1 $3 }
 
 {
 lexwrap :: (Token -> Alex a) -> Alex a

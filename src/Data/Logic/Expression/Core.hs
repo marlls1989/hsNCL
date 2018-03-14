@@ -1,19 +1,18 @@
 module Data.Logic.Expression.Core
-  (onSet,
-   offSet,
-   undefSet,
-   areEquivalent,
-   isTautology,
-   isContradiction,
-   stimuli,
-   values,
-   minimizeSet,
-   LogicExpression (..),
-   NNFExpression (..),
-   DNFExpression (..),
-   CNFExpression (..),
-   VarMap,
-   VarSet) where
+  (module Data.Logic.TriState
+  , areEquivalent
+  , isTautology
+  , isContradiction
+  , stimuli
+  , values
+  , LogicExpression (..)
+  , NNFExpression (..)
+  , DNFExpression (..)
+  , CNFExpression (..)
+  , VarMap
+  , VarSet
+  , Minterm
+  , Minterms) where
 
 import Data.Logic.TriState
 import Control.Monad.State
@@ -26,6 +25,9 @@ import qualified Data.Map.Strict as Map
 type VarMap ot = Map String ot
 type VarSet = Set String
 
+type Minterm = VarMap Bool
+type Minterms = Set Minterm
+
 class (Bits expr) => LogicExpression expr where
   evalLE :: (Bits b) => expr -> VarMap b -> Maybe b
   variables :: expr -> VarSet
@@ -33,73 +35,42 @@ class (Bits expr) => LogicExpression expr where
   simplify :: expr -> expr
   simplify = id
 
+-- | Logic Expression Negative Normal Form normalisation function
 class (LogicExpression expr) => NNFExpression expr where
   toNNF :: expr -> expr
 
+-- | Logic Expression Distributive Normal Form normalisation function
 class (LogicExpression expr) => DNFExpression expr where
   toDNF :: expr-> expr
 
+-- | Logic Expression Commutative Normal Form normalisation function
 class (LogicExpression expr) => CNFExpression expr where
   toCNF :: expr -> expr
 
+-- | Returns a [VarMap Bool] with all possible combinations Boolean combinations of a VarSet
+-- | eg. stimuli $ Set.fromList ["a", "b"] = [ Map.fromList [("a", False), ("b", False)]
+-- |                                         , Map.fromList [("a", True),  ("b", False)]
+-- |                                         , Map.fromList [("a", False), ("b", True)]
+-- |                                         , Map.fromList [("a", True),  ("b", True)] ]
 stimuli :: VarSet -> [VarMap Bool]
-stimuli vars = [Map.fromList [(y, Set.member y x) | y <- vs] | x <- (stimuli' vars [Set.empty])]
+stimuli vars = [Map.fromList [(y, Set.member y x) | y <- vs] | x <- stimuli']
   where
     vs = Set.elems vars
-    stimuli' x xs
-      | Set.null x = xs
-      | otherwise = stimuli' (Set.drop 1 x) $ ((Set.insert $ Set.elemAt 0 x) <$> xs) ++ xs
-
-
-onSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
-onSet exp vars = fst <$> (filter ((==) (Just True) . snd) $ values exp vars)
-
-offSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
-offSet exp vars = fst <$> (filter ((==) (Just False) . snd) $ values exp vars)
-
-undefSet :: (LogicExpression expr) => expr -> VarSet -> [VarMap Bool]
-undefSet exp vars = fst <$> (filter ((==) (Nothing) . snd) $ values exp vars)
+    stimuli' = Set.toList $ Set.powerSet vars
 
 areEquivalent :: (LogicExpression expr) => [expr] -> Bool
 areEquivalent [] = True
-areEquivalent (x:xs)
-  | not $ null xs = fromMaybe False $ andB $ snd <$> concatMap values' exprs
-  | otherwise = True where
-      values' :: LogicExpression e => e -> [(VarMap Bool, Maybe Bool)]
-      values' exp = values exp $ variables exp
-      exprs = (<--> x) <$> xs
+areEquivalent xs = and $ fromMaybe False . snd <$> concatMap values' exprs where
+  values' exp = values exp $ variables exp
+  exprs = liftM2 (<-->) xs xs
 
 values :: (LogicExpression expr) => expr -> VarSet -> [(VarMap Bool, Maybe Bool)]
 values exp vars = eval' <$> vals where
   vals = stimuli vars
   eval' x = (x, evalLE exp x)
 
-isTautology :: (LogicExpression expr) => expr -> Bool
-isTautology exp = and $ fromMaybe False . snd <$> (values exp $ variables exp)
+isTautology :: (LogicExpression expr) => expr -> Maybe Bool
+isTautology exp = foldr (liftM2 (&&)) (Just True) $ snd <$> values exp (variables exp)
 
-isContradiction :: (LogicExpression expr) => expr -> Bool
-isContradiction exp = not . or $ fromMaybe True . snd <$> (values exp $ variables exp)
-
-minimizeSet :: [VarMap Bool] -> [VarMap Bool]
-minimizeSet set = setToMap <$> (Set.elems $ evalState (minimize' $ mapToSet set) Set.empty) where
-  mapToSet :: [VarMap Bool] -> [(Set String, Set String)]
-  mapToSet m = (\(x,y) -> (Map.keysSet x, Map.keysSet y)) . Map.partition id <$> m
-  setToMap (x,y) = Map.fromSet (\k -> Set.member k x) $ Set.union x y
-  minimize' :: [(Set String, Set String)] -> State (Set (Set String, Set String)) (Set (Set String, Set String))
-  minimize' vars = do
-    s <- get
-    a <- return $ min' (sort vars) Set.empty
-    if s == a
-      then return a
-      else do
-        put a
-        minimize' $ Set.elems a
-
-  sort = sortOn (\(a, b) -> negate (Set.size a + Set.size b))
-  (a, a') \\ (b, b') = (a Set.\\ b, a' Set.\\ b')
-  union (a, b) (a', b') = (Set.union a a', Set.union b b')
-  a <\\> b = union (a \\ b) (b \\ a)
-  pred x = ((Set.size $ fst x) <= 1) && ((Set.size $ snd x) <= 1)
-  nSet x xs = foldl (\\) x (filter pred ((<\\> x) <$> xs))
-  min' [] res = Set.filter (\x -> x /= (Set.empty, Set.empty)) res
-  min' (x:xs) res = min' xs $ Set.union res $ Set.singleton (nSet x xs)
+isContradiction :: (LogicExpression expr) => expr -> Maybe Bool
+isContradiction exp = fmap not $ foldr (liftM2 (||)) (Just False) $ snd <$> values exp (variables exp)

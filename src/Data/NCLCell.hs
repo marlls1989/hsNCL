@@ -5,18 +5,21 @@
 module Data.NCLCell (
   NCLCell(..),
   NCLLibrary(..),
+  CharTemplate(..),
+  CellAlias(..),
   NCLCellsMap,
   emptyNCLCell,
-  emptyNCLLibrary
+  emptyNCLLibrary,
+  cellValidCover
   ) where
 
-import Data.Logic.Expression
-import Data.Bits
+import Data.Logic
 import qualified Language.Verilog as Verilog
 
 import GHC.Generics
 import Data.Yaml
 import Data.Tuple
+import Data.List
 import qualified Data.List as List
 import Data.Map (Map)
 import qualified Data.Map as Map
@@ -25,75 +28,115 @@ import qualified Data.Set as Set
 
 type NCLCellsMap = Map String NCLCell
 
+data CharTemplate = CharTemplate {
+  slew :: [Float],
+  load :: [Float] } deriving (Generic)
+
+data CellAlias = CellAlias {
+  charTemplate :: Maybe String,
+  pexModel :: Maybe String} deriving (Generic)
+
 data NCLLibrary = NCLLibrary {
   name :: String,
   authors :: [String],
+  charTemplates :: Map String CharTemplate,
   cells :: NCLCellsMap } deriving (Generic)
 
 data NCLCell = NCLCell {
-  aliases :: Set String,
+  aliases :: Map String CellAlias,
   inPins :: Set String,
   outPins :: Map String BoolExpr} deriving (Generic)
 
+
+-- TODO: Need rewrite
+cellValidCover :: NCLCell -> Cover
+cellValidCover cell = toCover . simplify . foldMap pinValidCover $ Map.toList $ outPins cell
+  where
+    pinValidCover (name, expr) = let
+      onExpr = (toBoolExpr . onCover expr $ inPins cell) .&. defineVar name
+      offExpr = (toBoolExpr . offCover expr $ inPins cell) .&. complement (defineVar name)
+      undefExpr = toBoolExpr . undefCover expr $ inPins cell
+      in onExpr .|. offExpr .|. undefExpr
+
+
 emptyNCLCell = NCLCell {
-  aliases = Set.empty,
+  aliases = Map.empty,
   inPins = Set.empty,
   outPins = Map.empty}
 
 emptyNCLLibrary = NCLLibrary {
   name = "",
   authors = [],
-  cells = Map.empty }
+  cells = Map.empty,
+  charTemplates = Map.empty}
+
+truthTable :: BoolExpr -> VarSet -> Map Minterm TriStateLogic
+truthTable exp vars = Map.fromList $ concat
+  [ [(x, Just True)  | x <- Set.toList . getMinterms $ minOnCover    exp vars]
+  , [(x, Just False) | x <- Set.toList . getMinterms $ minOffCover   exp vars]
+  , [(x, Nothing)    | x <- Set.toList . getMinterms $ minUndefCover exp vars]]
 
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
 outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins')
   [ Verilog.Output Nothing [outPin]
-  , Verilog.Input  Nothing $ inPins'
+  , Verilog.Input  Nothing inPins'
   , Verilog.Reg    Nothing [(outPin, Nothing)]
-  , Verilog.Table  $ tableLine <$> values function inPins] where
-  inPins' = Set.elems inPins
-  tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
-  tableLine (stimuli, result) =
-    Verilog.TableLine ((showMBool . (\x -> Map.lookup x stimuli)) <$> inPins') (Just '?') (showMBool result)
-  showMBool x = case x of
-    Nothing -> '-'
-    Just True -> '1'
-    Just False -> '0'
+  , Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins]
+  where
+    inPins' = Set.elems inPins
+    tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
+    tableLine (stimuli, result) =
+      Verilog.TableLine ((showIn . (`Map.lookup` stimuli)) <$> inPins') (Just '?') (showOut result)
+    showOut x = case x of
+      Nothing -> '-'
+      Just True -> '1'
+      Just False -> '0'
+    showIn x = case x of
+      Nothing -> '?'
+      Just True -> '1'
+      Just False -> '0'
 
 
-cellAliasModule :: String -> Set String -> Set String -> [String] -> Verilog.Module
+cellAliasModule :: String -> Set String -> Set String -> [(String, String)] -> Verilog.Module
 cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') ([
         Verilog.Output Nothing outPins',
         Verilog.Input  Nothing inPins'] ++ specifyBlock : udpInstances udps) where
   inPins' = Set.elems inPins
   outPins' = Set.elems outPins
+  udpInstances :: [(String, String)] -> [Verilog.ModuleItem]
   udpInstances [] = []
-  udpInstances (x:xs) = Verilog.Instance x [] ("u_" ++ x) [ (n, Just $ Verilog.Ident n) | n <- outPins' ++ inPins'] : udpInstances xs
-  specifyBlock = Verilog.Specify [(Verilog.PathDelay x y 0.1 0.1) | (x,y) <- bijects inPins' outPins']
-  bijects x y
-    | length x > length y = List.nub $ swap <$> (concatMap (zip y) $ List.permutations x)
-    | otherwise = List.nub $ concatMap (zip x) $ List.permutations y
+  udpInstances (x:xs) = Verilog.Instance (fst x) [] ("u_" ++ fst x) [ (n, Just $ Verilog.Ident n) | n <- snd x : inPins'] : udpInstances xs
+  specifyBlock = Verilog.Specify [Verilog.PathDelay x y 0.1 0.1 | (x,y) <- Set.toList $ Set.cartesianProduct inPins outPins]
 
 instance Verilog.ToVerilogModule (String, NCLCell) where
   toVerilogModuleList
     (name,
       NCLCell{aliases=aliases,
               inPins=inPins,
-              outPins=outPins}) = (outPinsUDPs $ Map.keys outPins) ++ (cellAliasModules $ Set.elems aliases)
+              outPins=outPins}) = outPinsUDPs (Map.keys outPins) ++ cellAliasModules (Map.keys aliases)
     where
       outPins' = Map.keysSet outPins
+
       outPinsUDPs :: [String] -> [Verilog.Module]
       outPinsUDPs [] = []
-      outPinsUDPs (x:xs) = outPinUDP (name ++ '_':x) x (Set.union (Set.delete x outPins') inPins) (outPins Map.! x)
-                           : outPinsUDPs xs
+      outPinsUDPs (x:xs) =
+        outPinUDP (name ++ '_':x) x inPins (outPins Map.! x)
+        : outPinsUDPs xs
+
       cellAliasModules :: [String] -> [Verilog.Module]
       cellAliasModules [] = []
-      cellAliasModules (x:xs) = cellAliasModule x outPins' inPins [name ++ '_':p | p <- Map.keys outPins]
-                                : cellAliasModules xs
+      cellAliasModules (x:xs) =
+        cellAliasModule x outPins' inPins [(name ++ '_':p, p) | p <- Map.keys outPins]
+        : cellAliasModules xs
 
+instance ToJSON CellAlias
+instance FromJSON CellAlias
 
 instance ToJSON NCLCell
 instance FromJSON NCLCell
+
+instance ToJSON CharTemplate
+instance FromJSON CharTemplate
 
 instance ToJSON NCLLibrary
 instance FromJSON NCLLibrary

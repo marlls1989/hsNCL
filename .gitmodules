@@ -1,3 +1,12 @@
 [submodule "deeps/verilog"]
 	path = deps/verilog
 	url = https://github.com/marlls1989/verilog.git
+[submodule "deps/liberty"]
+	path = deps/liberty
+	url = https://github.com/marlls1989/liberty.git
+[submodule "deps/bitset"]
+	path = deps/bitset
+	url = https://github.com/marlls1989/bitset.git
+[submodule "deps/bitset-ng"]
+	path = deps/bitset-ng
+	url = https://github.com/marlls1989/bitset-ng.git
