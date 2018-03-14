@@ -82,7 +82,7 @@ genStaticArcs inPins outPins cellName =
   where
     (limbo, defined) = partition ((Nothing ==) . evalLE combinedExprs) $ stimuli inPins
     undefined = let
-      pins x = map fst $ filter ((Nothing ==) . (`evalLE` x). snd) $ Map.toList outPins
+      pins x = map fst . filter ((Nothing ==) . (`evalLE` x). snd) $ Map.toList outPins
       newExp x = concat [[ Map.insert pin True  x
                          , Map.insert pin False x]
                         | pin <- pins x]
