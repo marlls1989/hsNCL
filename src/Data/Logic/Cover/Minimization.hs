@@ -43,7 +43,8 @@ brutalMinimize = (`evalState` Set.empty) . brutalMinimize' where
         brutalMinimize' . reduceMinterms $ mergeMinterms input
 
 mergeMinterms :: Minterms -> Minterms
-mergeMinterms = Set.fromList . concatMap merge' . groupBy (Set.isSubsetOf `on` Map.keysSet) . sortOn Map.keysSet . Set.toList where
+mergeMinterms = Set.fromList . concatMap merge' . groupBy (Set.isSubsetOf `on` Map.keysSet) .
+                sortOn (negate . Set.size . Map.keysSet) . sortOn Map.keysSet . Set.toList where
   merge' [] = []
   merge' (x:xs) = let
     diffs = Map.differenceWith (\a b -> if a == b then Nothing else Just a) x <$> xs
