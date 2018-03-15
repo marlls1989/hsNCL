@@ -38,10 +38,10 @@ genCharTemplate (name, CharTemplate{slew=slew, load=load}) =
   "\tpower_template_" ++ name ++ "\n"
 
 genCell :: NCLCell -> String
-genCell NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
+genCell cell@NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
   intercalate "\n" $ (genCellAlias inPins outPins <$> Map.toList aliases) ++
   concatMap (genDynamicArcs inPins outPins cellName) arcs ++
-  genStaticArcs inPins outPins cellName
+  genStaticArcs cell cellName
   where
     cellName = Map.keys aliases
     arcs = Set.elems . Set.cartesianProduct inPins $ Map.keysSet outPins
@@ -52,10 +52,10 @@ genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) 
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
   inPins' = unwords $ Set.elems inPins
   outPins' = unwords $ Map.keys outPins
-  in "define_cell -type mega \\\n" ++
+  in "define_cell -type uda \\\n" ++
       "\t-input {" ++ inPins' ++ "} \\\n" ++
       "\t-output {" ++ outPins' ++ "} \\\n" ++
-      "\t-user_arcs_only \\\n" ++
+--    "\t-user_arcs_only \\\n" ++
 --    "\t-async {" ++ pins ++ "} \\\n" ++
       "\t-pinlist {" ++ pins ++ "} \\\n" ++
       "\t-delay delay_template_" ++ charTemplate ++ " \\\n" ++
@@ -73,21 +73,18 @@ filterMinterms, filterMinterms' :: String -> Cover -> Minterms
 filterMinterms  related = Set.filter (related `Map.member`)    . getMinterms
 filterMinterms' related = Set.filter (related `Map.notMember`) . getMinterms
 
-genStaticArcs :: VarSet -> Map String BoolExpr -> [String] -> [String]
-genStaticArcs inPins outPins cellName =
+--genNoChangeArcs ::
+--  VarSet -> VarMap BoolExpr -> [String] -> [String]
+--genNoChangeArcs inPins outPins cellName =
+
+genStaticArcs :: NCLCell -> [String] -> [String]
+genStaticArcs cell cellName =
   ["define_leakage \\\n" ++
-   "\t-when \"" ++ staticWhen cover ++ "\" \\\n" ++
+   "\t-when \"" ++ staticWhen m ++ "\" \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
-  | cover <- defined ++ undefined]
+  | m <- cover]
   where
-    (limbo, defined) = partition ((Nothing ==) . evalLE combinedExprs) $ stimuli inPins
-    undefined = let
-      pins x = map fst . filter ((Nothing ==) . (`evalLE` x). snd) $ Map.toList outPins
-      newExp x = concat [[ Map.insert pin True  x
-                         , Map.insert pin False x]
-                        | pin <- pins x]
-      in concatMap newExp limbo
-    combinedExprs = foldr (.|.) (Not T) $ Map.elems outPins
+    cover = Set.elems . getMinterms $ cellValidCover cell
     staticWhen m = let
       vars = Map.keysSet m
       cover = Cover vars $ Set.singleton m
@@ -102,11 +99,11 @@ genDynamicArcs inPins outPins cellName arc =
 genTransitionArcs inPins outPins cellName (inPin, outPin) =
   ["define_arc \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-   "\t-vector {" ++ genVector' cover ++ "} \\\n" ++
+   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
-  | cover <- onCover' ++ offCover']
+  | m <- onCover' ++ offCover']
   where
     pins = Set.elems inPins ++ Map.keys outPins
     outPinExp = outPins Map.! outPin
