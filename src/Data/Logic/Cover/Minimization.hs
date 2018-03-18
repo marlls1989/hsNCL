@@ -3,7 +3,10 @@ module Data.Logic.Cover.Minimization
   , minimiseCover
   , brutalMinimizeCover
   , maximizeCover
-  , maximiseCover) where
+  , maximiseCover
+  , expandCover
+  , coverDistances
+  , coverTransitionsPath) where
 
 import Data.Logic.Cover.Core
 
@@ -22,14 +25,16 @@ import Control.Monad.State
 
 -- Need to implement Espresso version
 minimizeCover, minimiseCover :: (ToCover cover) => cover -> cover
-minimizeCover = fromCover . brutalMinimizeCover . toCover
+minimizeCover = brutalMinimizeCover
 minimiseCover = minimizeCover
 {-# INLINE minimizeCover #-}
 {-# INLINE minimiseCover #-}
 
-brutalMinimizeCover :: Cover -> Cover
-brutalMinimizeCover c = Cover (getVariables c) minterms where
+brutalMinimizeCover :: (ToCover cover) => cover -> cover
+brutalMinimizeCover = fromCover . brutalMinimizeCover' . toCover
+brutalMinimizeCover' c = let
   minterms = brutalMinimize $ getMinterms c
+  in Cover (getVariables c) minterms
 
 brutalMinimize :: Minterms -> Minterms
 brutalMinimize = (`evalState` Set.empty) . brutalMinimize' where
@@ -64,12 +69,55 @@ maximiseCover = maximizeCover
 {-# INLINE maximizeCover #-}
 {-# INLINE maximiseCover #-}
 
-maximizeCover' c@Cover{getVariables=variables} = Cover variables expansions where
-  minterms' = Set.elems $ getMinterms c
-  variables' = Set.elems variables
-  expansions = Set.fromList $ foldr expansions' minterms' variables'
-  expansions' v = concatMap $ expansion v
+expandCover :: (ToCover cover) => cover -> VarSet -> Cover
+expandCover cover vars= expandCover' (getMinterms $ toCover cover) vars
+
+maximizeCover' c@Cover{getVariables=variables} = expandCover' (getMinterms c) variables
+
+expandCover' :: Minterms -> VarSet -> Cover
+expandCover' minterms = toCover . Set.fromList . foldr expansions' minterms' where
+  minterms' = Set.elems minterms
+  expansions' v = concatMap (expansion v)
   expansion v m = case m Map.!? v of
     Nothing -> [Map.insert v True m,
                 Map.insert v False m]
     Just _ ->  [m]
+
+-- | Computes all distances between a pair of Covers,
+--   returning each pair of minterms with their difference
+coverDistances :: (ToCover src, ToCover dst) => src -> dst -> [(Minterm, Minterm, Minterm)]
+coverDistances srcCover dstCover =
+  sortOn (\(a, _, _) -> Map.size a) $ [(dvars s d, s, d) | (s, d) <- pairs]
+  where
+    pairs = Set.elems $ Set.cartesianProduct src dst
+    src = getMinterms $ toCover srcCover
+    dst = getMinterms $ toCover dstCover
+    dvars s = Map.differenceWith (\a b -> if a == b then Nothing else Just a) s
+
+coverTransitionsPath :: (ToCover src, ToCover path, ToCover dst) => src -> path -> dst -> [Minterm]
+coverTransitionsPath src path dst = coverTransitionsPath' src' path' [dst'] where
+  -- list variables to expand Covers
+  variables = getVariables . mergeCovers src $ mergeCovers path dst
+
+  -- trim the path to only contain minterms between src' and dst'
+  path' = let
+    path'' = Set.delete dst' . getMinterms $
+             expandCover (mergeCovers src' path) variables
+    in Set.fromList [a | (_, a, _) <- filter (\(a, _, _) -> a `Map.isSubmapOf` dist) $
+                                      coverDistances path'' dst']
+
+  -- find the closest minterms in src and dst
+  (dist, src', dst') = head $ coverDistances
+                       (expandCover src variables)
+                       (expandCover dst variables)
+
+-- iterate over path set to include nearest minterm to dst path
+-- until dst includes the src' minterm
+coverTransitionsPath' :: Minterm -> Minterms -> [Minterm] -> [Minterm]
+coverTransitionsPath' src path dst
+  | src `isCoveredBy` dst = dst
+  | Set.null path = error "No path between covers found"
+  | otherwise = coverTransitionsPath' src path' (new:dst)
+  where
+    path' = Set.delete new path
+    (dist, _, new) = head $ coverDistances dst path

@@ -19,8 +19,7 @@ import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 
 onCover, minOnCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
-onCover exp vars = Cover vars' minterms where
-  vars' = foldr (Set.union . Map.keysSet) Set.empty minterms
+onCover exp vars = Cover vars minterms where
   minterms = Set.filter ((`Set.isSubsetOf` vars) . Map.keysSet) . getMinterms $ toCover exp
 minOnCover expr = minimiseCover . onCover expr
 {-# INLINE minOnCover #-}

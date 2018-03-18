@@ -1,3 +1,4 @@
+{-# LANGUAGE FlexibleContexts #-}
 import System.IO
 import System.Environment
 
@@ -40,11 +41,9 @@ genCharTemplate (name, CharTemplate{slew=slew, load=load}) =
 genCell :: NCLCell -> String
 genCell cell@NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
   intercalate "\n" $ (genCellAlias inPins outPins <$> Map.toList aliases) ++
-  concatMap (genDynamicArcs inPins outPins cellName) arcs ++
-  genStaticArcs cell cellName
-  where
-    cellName = Map.keys aliases
-    arcs = Set.elems . Set.cartesianProduct inPins $ Map.keysSet outPins
+  genTransitionArcs cell ++
+  genStaticArcs cell ++
+  genLeakage cell
 
 genCellAlias :: Set String -> Map String BoolExpr -> (String, CellAlias)
              -> String
@@ -55,7 +54,7 @@ genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) 
   in "define_cell -type uda \\\n" ++
       "\t-input {" ++ inPins' ++ "} \\\n" ++
       "\t-output {" ++ outPins' ++ "} \\\n" ++
---    "\t-user_arcs_only \\\n" ++
+      "\t-user_arcs_only \\\n" ++
 --    "\t-async {" ++ pins ++ "} \\\n" ++
       "\t-pinlist {" ++ pins ++ "} \\\n" ++
       "\t-delay delay_template_" ++ charTemplate ++ " \\\n" ++
@@ -69,74 +68,137 @@ genVector vars related minterm =  unwords $ showArcVar <$> vars where
     Just True -> if v `elem` related then "R" else "1"
     Just False -> if v `elem` related then "F" else "0"
 
-filterMinterms, filterMinterms' :: String -> Cover -> Minterms
-filterMinterms  related = Set.filter (related `Map.member`)    . getMinterms
-filterMinterms' related = Set.filter (related `Map.notMember`) . getMinterms
-
---genNoChangeArcs ::
---  VarSet -> VarMap BoolExpr -> [String] -> [String]
---genNoChangeArcs inPins outPins cellName =
-
-genStaticArcs :: NCLCell -> [String] -> [String]
-genStaticArcs cell cellName =
+genLeakage :: NCLCell -> [String]
+genLeakage cell =
   ["define_leakage \\\n" ++
    "\t-when \"" ++ staticWhen m ++ "\" \\\n" ++
-   "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
+   "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
   | m <- cover]
   where
-    cover = Set.elems . getMinterms $ cellValidCover cell
+    cellsNames = Map.keys $ aliases cell
+    cover = Set.elems . getMinterms . maximizeCover $ cellValidCover cell
     staticWhen m = let
       vars = Map.keysSet m
-      cover = Cover vars $ Set.singleton m
-      in show (fromCover cover :: BoolExpr)
+      in show $ toBoolExpr m
 
-genDynamicArcs, genTransitionArcs, genHiddenArcs ::
-  VarSet -> Map String BoolExpr -> [String] -> (String, String) -> [String]
+genTransitionArcs :: NCLCell -> [String]
+genTransitionArcs c = concatMap (genTransitionArcs' c) outPins' where
+  outPins' = Map.keys $ outPins c
 
-genDynamicArcs inPins outPins cellName arc =
-  genTransitionArcs inPins outPins cellName arc ++ genHiddenArcs inPins outPins cellName arc
+genTransitionArcs' :: NCLCell -> String -> [String]
+genTransitionArcs' c outPin = concatMap (genRiseTransition c rise outPin) inPins' ++
+                              concatMap (genFallTransition c fall outPin) inPins'
+  where
+    inPins' = Set.elems $ inPins c
+    expr = outPins c Map.! outPin
+    onCover' = maximizeCover . onCover expr $ inPins c
+    offCover' = maximizeCover . offCover expr $ inPins c
+    undefCover' = maximizeCover . undefCover expr $ inPins c
+    rise = filter (\(a, _, _) -> Map.size a == 1) $
+           coverDistances (mergeCovers undefCover' offCover') onCover'
+    fall = filter (\(a, _, _) -> Map.size a == 1) $
+           coverDistances (mergeCovers undefCover' onCover') offCover'
 
-genTransitionArcs inPins outPins cellName (inPin, outPin) =
+genPrevector :: [String] -> [Minterm] -> String
+genPrevector vars = unwords . map prevector where
+  prevector :: Minterm -> String
+  prevector m = let
+    show' b = if m Map.! b then '1' else '0'
+    in map show' vars
+
+genOffPrevector :: NCLCell -> BoolExpr -> Minterm -> String
+genOffPrevector cell expr target = genPrevector inPins' path where
+  inPins' = Set.elems $ inPins cell
+  offCover' = offCover expr $ inPins cell
+  undefCover' = undefCover expr $ inPins cell
+  path = coverTransitionsPath offCover' undefCover' target
+
+genOnPrevector :: NCLCell -> BoolExpr -> Minterm -> String
+genOnPrevector cell expr target = genPrevector inPins' path where
+  inPins' = Set.elems $ inPins cell
+  onCover' = onCover expr $ inPins cell
+  undefCover' = undefCover expr $ inPins cell
+  path = coverTransitionsPath onCover' undefCover' target
+
+genStaticPrevector :: NCLCell -> Minterm -> String
+genStaticPrevector cell target = genPrevector (Set.elems inPins') path where
+  inPins' = inPins cell
+  outPins' = outPins cell
+  path = let
+    (defCover, undefCover) = Set.partition (\x -> any (`Map.member` x) (Map.keys outPins')) .
+                             getMinterms . minimizeCover $ cellValidCover cell
+    in coverTransitionsPath defCover undefCover target
+
+genRiseTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
+genRiseTransition cell trans outPin inPin =
   ["define_arc \\\n" ++
+   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
-   "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
-  | m <- onCover' ++ offCover']
+   "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
+  | (n ,m) <- trans']
   where
-    pins = Set.elems inPins ++ Map.keys outPins
-    outPinExp = outPins Map.! outPin
+    expr = (outPins cell) Map.! outPin
+    inPins' = Set.elems $ inPins cell
+    outPins' = Map.keys $ outPins cell
+    cellsNames = Map.keys $ aliases cell
+    pins = inPins' ++ outPins'
+    genVector' m = genVector pins [inPin, outPin] $ Map.insert outPin True m
+    trans' = [(n, m) | (_, n, m) <- filter (\(a, _, _) -> Map.member inPin a) trans]
 
-    onCover'  = Map.insert outPin True <$>
-      (Set.elems . filterMinterms inPin $ minOnCover outPinExp inPins)
+genFallTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
+genFallTransition cell trans outPin inPin =
+  ["define_arc \\\n" ++
+   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   "\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
+   "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
+   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+   "\t-related_pin " ++ inPin ++ " \\\n" ++
+   "\t-pin " ++ outPin ++ " \\\n" ++
+   "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
+  | (n ,m) <- trans']
+  where
+    expr = (outPins cell) Map.! outPin
+    inPins' = Set.elems $ inPins cell
+    outPins' = Map.keys $ outPins cell
+    cellsNames = Map.keys $ aliases cell
+    pins = inPins' ++ outPins'
+    genVector' m = genVector pins [inPin, outPin] $ Map.insert outPin False m
+    trans' = [(n, m) | (_, n, m) <- filter (\(a, _, _) -> Map.member inPin a) trans]
 
-    offCover' = Map.insert outPin False <$>
-      (Set.elems . filterMinterms inPin $ minOffCover outPinExp inPins)
+genStaticArcs :: NCLCell -> [String]
+genStaticArcs cell = concatMap (genStaticArc cell trans) $ inPins cell where
+  trans = let
+    totalCover = maximizeCover $ cellValidCover cell
+    outPins' = Map.keys $ outPins cell
+    in filter (\(a, _, _) -> Map.size a == 1 && not (any (`Map.member` a) outPins')) $
+       coverDistances totalCover totalCover
 
-    genVector' = genVector pins [inPin, outPin]
 
-genHiddenArcs inPins outPins cellName (inPin, outPin) =
+genStaticArc :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> [String]
+genStaticArc cell trans inPin =
     ["define_arc -type hidden \\\n" ++
+     "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+     "\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
      "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-     "\t-vector {" ++ genVector' cover ++ "} \\\n" ++
-     "\t-when \"" ++ hiddenWhen cover ++ "\" \\\n" ++
+     "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+     "\t-when \"" ++ hiddenWhen m ++ "\" \\\n" ++
      "\t-pin " ++ inPin ++ " \\\n" ++
      "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
-    | cover <- hiddenCover']
+    | (n,m) <- trans']
   where
-    pins = Set.elems inPins ++ Map.keys outPins
-    outPinExp = outPins Map.! outPin
-    genVector' = genVector pins [inPin, outPin]
+    inPins' = Set.elems $ inPins cell
+    pins = Set.elems (inPins cell) ++ Map.keys (outPins cell)
+    genVector' = genVector pins [inPin]
+    cellName = Map.keys $ aliases cell
+
+    trans' = (\(_, n, m) -> (n,m)) <$> filter (\(a, _, _) -> Map.member inPin a) trans
 
     hiddenWhen m = let
       minterm = Map.delete inPin m
       vars = Map.keysSet minterm
       cover = Cover vars $ Set.singleton minterm
       in show (fromCover cover :: BoolExpr)
-
-    undefCover' = minUndefCover outPinExp inPins
-
-    hiddenCover' = concatMap (\x -> [Map.insert inPin True  x,
-                                     Map.insert inPin False x]) .
-                   Set.elems $ filterMinterms' inPin undefCover'
