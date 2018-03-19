@@ -101,8 +101,7 @@ coverTransitionsPath src path dst = coverTransitionsPath' src' path' [dst'] wher
 
   -- trim the path to only contain minterms between src' and dst'
   path' = let
-    path'' = Set.delete dst' . getMinterms $
-             expandCover (mergeCovers src' path) variables
+    path'' = Set.delete dst' . getMinterms $ expandCover (mergeCovers src' path) variables
     in Set.fromList [a | (_, a, _) <- filter (\(a, _, _) -> a `Map.isSubmapOf` dist) $
                                       coverDistances path'' dst']
 
@@ -116,8 +115,10 @@ coverTransitionsPath src path dst = coverTransitionsPath' src' path' [dst'] wher
 coverTransitionsPath' :: Minterm -> Minterms -> [Minterm] -> [Minterm]
 coverTransitionsPath' src path dst
   | src `isCoveredBy` dst = dst
-  | Set.null path = error "No path between covers found"
-  | otherwise = coverTransitionsPath' src path' (new:dst)
+  | null path = error "No path between covers found"
+  | otherwise = coverTransitionsPath' src path' dst'
   where
-    path' = Set.delete new path
-    (dist, _, new) = head $ coverDistances dst path
+    dst' = new:dst
+    path' = Set.fromList [a | (_, _, a) <- filter (\(a, _, _) -> a `Map.isProperSubmapOf` dist) $ coverDistances src path]
+    (_, new, _) = head $ coverDistances path dst
+    (dist, _, _) = head $ coverDistances src new

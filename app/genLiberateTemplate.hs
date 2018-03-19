@@ -51,7 +51,7 @@ genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) 
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
   inPins' = unwords $ Set.elems inPins
   outPins' = unwords $ Map.keys outPins
-  in "define_cell -type uda \\\n" ++
+  in "define_cell \\\n" ++
       "\t-input {" ++ inPins' ++ "} \\\n" ++
       "\t-output {" ++ outPins' ++ "} \\\n" ++
       "\t-user_arcs_only \\\n" ++
