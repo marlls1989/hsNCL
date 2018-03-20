@@ -1,3 +1,5 @@
+{-# LANGUAGE UndecidableInstances #-}
+{-# LANGUAGE FlexibleInstances #-}
 module Data.Logic.Expression.BoolExpr
   ( BoolExpr (..)
   , ToBoolExpr (..)
@@ -122,9 +124,9 @@ instance ToCover BoolExpr where
     and' = foldr (.&.) T . Map.mapWithKey and''
     and'' key val = if val then Var key else Not (Var key)
 
-instance ToBoolExpr Cover where
-  fromBoolExpr = toCover
-  toBoolExpr = fromCover
+instance (ToCover c) => ToBoolExpr c where
+  fromBoolExpr = fromCover . toCover
+  toBoolExpr = fromCover . toCover
 
 instance NNFExpression BoolExpr where
   toNNF = fixBoolExpr . toNNF' where
