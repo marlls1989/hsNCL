@@ -51,7 +51,7 @@ genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) 
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
   inPins' = unwords $ Set.elems inPins
   outPins' = unwords $ Map.keys outPins
-  in "define_cell \\\n" ++
+  in "define_cell -type uda \\\n" ++
       "\t-input {" ++ inPins' ++ "} \\\n" ++
       "\t-output {" ++ outPins' ++ "} \\\n" ++
       "\t-user_arcs_only \\\n" ++
@@ -141,11 +141,11 @@ genRiseTransition cell trans outPin inPin =
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
   | (n ,m) <- trans']
   where
-    expr = (outPins cell) Map.! outPin
+    expr = outPins' Map.! outPin
     inPins' = Set.elems $ inPins cell
-    outPins' = Map.keys $ outPins cell
+    outPins' = outPins cell
     cellsNames = Map.keys $ aliases cell
-    pins = inPins' ++ outPins'
+    pins = inPins' ++ Map.keys outPins'
     genVector' m = genVector pins [inPin, outPin] $ Map.insert outPin True m
     trans' = [(n, m) | (_, n, m) <- filter (\(a, _, _) -> Map.member inPin a) trans]
 
@@ -161,7 +161,7 @@ genFallTransition cell trans outPin inPin =
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
   | (n ,m) <- trans']
   where
-    expr = (outPins cell) Map.! outPin
+    expr = outPins cell Map.! outPin
     inPins' = Set.elems $ inPins cell
     outPins' = Map.keys $ outPins cell
     cellsNames = Map.keys $ aliases cell

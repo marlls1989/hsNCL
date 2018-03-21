@@ -7,6 +7,3 @@
 [submodule "deps/bitset"]
 	path = deps/bitset
 	url = https://github.com/marlls1989/bitset.git
-[submodule "deps/bitset-ng"]
-	path = deps/bitset-ng
-	url = https://github.com/marlls1989/bitset-ng.git

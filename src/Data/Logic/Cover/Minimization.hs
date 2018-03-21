@@ -87,12 +87,12 @@ expandCover' minterms = toCover . Set.fromList . foldr expansions' minterms' whe
 --   returning each pair of minterms with their difference
 coverDistances :: (ToCover src, ToCover dst) => src -> dst -> [(Minterm, Minterm, Minterm)]
 coverDistances srcCover dstCover =
-  sortOn (\(a, _, _) -> Map.size a) $ [(dvars s d, s, d) | (s, d) <- pairs]
+  sortOn (\(a, _, _) -> Map.size a) [(dvars s d, s, d) | (s, d) <- pairs]
   where
     pairs = Set.elems $ Set.cartesianProduct src dst
     src = getMinterms $ toCover srcCover
     dst = getMinterms $ toCover dstCover
-    dvars s = Map.differenceWith (\a b -> if a == b then Nothing else Just a) s
+    dvars = Map.differenceWith (\a b -> if a == b then Nothing else Just a)
 
 coverTransitionsPath :: (ToCover src, ToCover path, ToCover dst) => src -> path -> dst -> [Minterm]
 coverTransitionsPath src path dst = coverTransitionsPath' src' path' [dst'] where
