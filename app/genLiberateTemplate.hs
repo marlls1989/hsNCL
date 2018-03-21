@@ -7,6 +7,11 @@ import Data.List
 import Data.NCLCell
 import Data.Logic
 
+import Language.Liberty (Liberty)
+import qualified Language.Liberty as Liberty
+
+import Language.Verilog
+
 import Data.Yaml
 import Data.Set (Set)
 import qualified Data.Set as Set
@@ -19,8 +24,31 @@ main = do
   case yaml of
     Left err ->
       errorWithoutStackTrace $ prettyPrintParseException err
-    Right result ->
-      putStr $ genTemplate result
+    Right lib -> do
+      writeFile (name lib ++ ".template.lib") $ genLibertyTemplate lib
+      writeFile (name lib ++ ".tcl") $ genTemplate lib
+
+generateLibVerilog :: NCLLibrary -> String
+generateLibVerilog NCLLibrary {cells=cells,authors=authors,name=name} = header name authors ++
+  unlines (show <$> concat (toVerilogModuleList <$> Map.toList cells))
+
+genLibertyTemplate :: NCLLibrary -> String
+genLibertyTemplate lib = show . Liberty.Group "library" [Liberty.StrVal $ name lib] .
+                         map genLibertyCell . Map.toList $ cells lib
+
+genLibertyCell :: (String, NCLCell) -> Liberty
+genLibertyCell (name, cell) = Liberty.Group "cell" [Liberty.StrVal name] $
+                              (genLibertyOutPin <$> Map.toList (outPins cell)) ++
+                              (genLibertyInPin <$> Set.elems (inPins cell))
+
+genLibertyOutPin :: (String, BoolExpr) -> Liberty
+genLibertyOutPin (name, expr) = Liberty.Group "pin" [Liberty.StrVal name]
+                                [Liberty.Atrib "direction" $ Liberty.StrVal "output",
+                                 Liberty.Atrib "function" . Liberty.StrVal $ "\""++show expr++"\""]
+
+genLibertyInPin :: String -> Liberty
+genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]
+                       [Liberty.Atrib "direction" $ Liberty.StrVal "input"]
 
 genTemplate :: NCLLibrary -> String
 genTemplate NCLLibrary{cells=cells, charTemplates=charTemplates} =

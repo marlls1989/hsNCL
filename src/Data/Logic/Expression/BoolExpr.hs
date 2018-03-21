@@ -192,10 +192,10 @@ instance Show BoolExpr where
     show1 (Not a) = '!' : show1 a
     show1 e = show0 e
 
-    show2 (And _ es) = List.intercalate "*" $ Set.toList $ Set.map show2 es
+    show2 (And _ es) = List.intercalate " * " $ Set.toList $ Set.map show2 es
     show2 e = show1 e
 
-    show3 (Or _ es) = List.intercalate "+" $ Set.toList $ Set.map show3 es
+    show3 (Or _ es) = List.intercalate " + " $ Set.toList $ Set.map show3 es
     show3 e = show2 e
 
 instance ToJSON BoolExpr where

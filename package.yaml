@@ -57,7 +57,8 @@ executables:
     dependencies:
     - hsNCL
     - yaml
-
+    - liberty
+    - verilog
 
 tests:
   hsNCL-test:
