@@ -58,13 +58,13 @@ genLibertyTemplate lib = show . Liberty.Group "library" [Liberty.StrVal $ name l
 
 genLibertyCell :: (String, NCLCell) -> Liberty
 genLibertyCell (name, cell) = Liberty.Group "cell" [Liberty.StrVal name] $
-                              (genLibertyOutPin <$> Map.toList (outPins cell)) ++
+                              (genLibertyOutPin (inPins cell) <$> Map.toList (outPins cell)) ++
                               (genLibertyInPin <$> Set.elems (inPins cell))
 
-genLibertyOutPin :: (String, BoolExpr) -> Liberty
-genLibertyOutPin (name, expr) = Liberty.Group "pin" [Liberty.StrVal name]
+genLibertyOutPin :: VarSet -> (String, BoolExpr) -> Liberty
+genLibertyOutPin inpins (name, expr) = Liberty.Group "pin" [Liberty.StrVal name]
                                 [Liberty.Atrib "direction" $ Liberty.StrVal "output",
-                                 Liberty.Atrib "function" . Liberty.StrVal $ "\""++show expr++"\""]
+                                 Liberty.Atrib "function" . Liberty.StrVal $ "\""++ (show .toBoolExpr $ minOnCover expr inpins) ++"\""]
 
 genLibertyInPin :: String -> Liberty
 genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]
