@@ -27,6 +27,26 @@ main = do
     Right lib -> do
       writeFile (name lib ++ ".template.lib") $ genLibertyTemplate lib
       writeFile (name lib ++ ".tcl") $ genTemplate lib
+      writeFile (name lib ++ ".v") $ generateLibVerilog lib
+
+
+header :: String -> [String] -> String
+header name authors =
+  "///////////////////////////////////////////////////////////////////////////////\n\
+  \//    ___     ____   ____   ______        _____\n\
+  \//   / _ \\   /  __\\ /  __\\ /  ___/_ __   /  _  \\\n\
+  \//  / /_\\ \\  \\  \\  /  /   /  /_  / '_ \\ /  / / /\n\
+  \// /   _   \\__\\  \\|  /___/  /__ / / / //  /_/ /\n\
+  \// \\__/ \\__/\\____/|_____/_____//_/ /_//______/\n\
+  \///////////////////////////////////////////////////////////////////////////////\n\
+  \///////////////////////////////////////////////////////////////////////////////\n\
+  \// Asynchronous Standard Cells Enabling n-Designs\n\
+  \// Library name: " ++ name ++"\n\
+  \// Behavioral module definitions generated using hsNCL-genVerilogLib\n\
+  \// Authors:\n" ++ unlines (("// " ++) <$> authors) ++
+  "///////////////////////////////////////////////////////////////////////////////\n\
+  \///////////////////////////////////////////////////////////////////////////////\n\
+  \\n`timescale 1ns/10ps\n\n"
 
 generateLibVerilog :: NCLLibrary -> String
 generateLibVerilog NCLLibrary {cells=cells,authors=authors,name=name} = header name authors ++
