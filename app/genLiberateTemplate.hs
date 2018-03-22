@@ -54,12 +54,12 @@ generateLibVerilog NCLLibrary {cells=cells,authors=authors,name=name} = header n
 
 genLibertyTemplate :: NCLLibrary -> String
 genLibertyTemplate lib = show . Liberty.Group "library" [Liberty.StrVal $ name lib] .
-                         map genLibertyCell . Map.toList $ cells lib
+                         concatMap genLibertyCell . Map.toList $ cells lib
 
-genLibertyCell :: (String, NCLCell) -> Liberty
-genLibertyCell (name, cell) = Liberty.Group "cell" [Liberty.StrVal name] $
-                              (genLibertyOutPin (inPins cell) <$> Map.toList (outPins cell)) ++
-                              (genLibertyInPin <$> Set.elems (inPins cell))
+genLibertyCell :: (String, NCLCell) -> [Liberty]
+genLibertyCell (_, cell) = map (\name -> Liberty.Group "cell" [Liberty.StrVal name] $
+                                         (genLibertyOutPin (inPins cell) <$> Map.toList (outPins cell)) ++
+                                         (genLibertyInPin <$> Set.elems (inPins cell))) . Map.keys $ aliases cell
 
 genLibertyOutPin :: VarSet -> (String, BoolExpr) -> Liberty
 genLibertyOutPin inpins (name, expr) = Liberty.Group "pin" [Liberty.StrVal name]
