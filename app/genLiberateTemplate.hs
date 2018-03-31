@@ -108,7 +108,7 @@ genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) 
   in "define_cell \\\n" ++
       "\t-input {" ++ inPins' ++ "} \\\n" ++
       "\t-output {" ++ outPins' ++ "} \\\n" ++
-      "\t-user_arcs_only \\\n" ++
+--    "\t-user_arcs_only \\\n" ++
 --    "\t-async {" ++ pins ++ "} \\\n" ++
       "\t-pinlist {" ++ pins ++ "} \\\n" ++
       "\t-delay delay_template_" ++ charTemplate ++ " \\\n" ++
