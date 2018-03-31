@@ -26,7 +26,8 @@ main = do
       errorWithoutStackTrace $ prettyPrintParseException err
     Right lib -> do
       writeFile (name lib ++ ".template.lib") $ genLibertyTemplate lib
-      writeFile (name lib ++ ".tcl") $ genTemplate lib
+      writeFile (name lib ++ "_cells.tcl") $ genCellsTemplate lib
+      writeFile (name lib ++ "_arcs.tcl") $ genArcsTemplate lib
       writeFile (name lib ++ ".v") $ generateLibVerilog lib
 
 
@@ -70,9 +71,12 @@ genLibertyInPin :: String -> Liberty
 genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]
                        [Liberty.Atrib "direction" $ Liberty.StrVal "input"]
 
-genTemplate :: NCLLibrary -> String
-genTemplate NCLLibrary{cells=cells, charTemplates=charTemplates} =
-  unlines $ (genCharTemplate <$> Map.toList charTemplates) ++ (genCell <$> Map.elems cells)
+genCellsTemplate :: NCLLibrary -> String
+genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates} =
+  unlines $ (genCharTemplate <$> Map.toList charTemplates) ++ concatMap genCellDefinition (Map.elems cells)
+
+genArcsTemplate :: NCLLibrary -> String
+genArcsTemplate = unlines . concatMap genCellArcs . Map.elems . cells
 
 genCharTemplate :: (String, CharTemplate) -> String
 genCharTemplate (name, CharTemplate{slew=slew, load=load}) =
@@ -86,12 +90,14 @@ genCharTemplate (name, CharTemplate{slew=slew, load=load}) =
   "\t-index_2 {" ++ unwords (show <$> load) ++ "} \\\n" ++
   "\tpower_template_" ++ name ++ "\n"
 
-genCell :: NCLCell -> String
-genCell cell@NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
-  intercalate "\n" $ (genCellAlias inPins outPins <$> Map.toList aliases) ++
-  genTransitionArcs cell ++
-  genStaticArcs cell ++
-  genLeakage cell
+genCellArcs :: NCLCell -> [String]
+genCellArcs cell = genTransitionArcs cell ++
+                   genStaticArcs cell ++
+                   genLeakage cell
+
+genCellDefinition :: NCLCell -> [String]
+genCellDefinition cell@NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
+  genCellAlias inPins outPins <$> Map.toList aliases
 
 genCellAlias :: Set String -> Map String BoolExpr -> (String, CellAlias)
              -> String

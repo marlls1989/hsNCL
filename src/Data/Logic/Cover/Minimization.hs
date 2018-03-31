@@ -70,7 +70,7 @@ maximiseCover = maximizeCover
 {-# INLINE maximiseCover #-}
 
 expandCover :: (ToCover cover) => cover -> VarSet -> Cover
-expandCover cover vars= expandCover' (getMinterms $ toCover cover) vars
+expandCover cover = expandCover' (getMinterms $ toCover cover)
 
 maximizeCover' c@Cover{getVariables=variables} = expandCover' (getMinterms c) variables
 
