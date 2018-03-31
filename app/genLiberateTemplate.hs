@@ -190,7 +190,7 @@ genRiseTransition cell trans outPin inPin =
    "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
-   "\t-when " ++ when' n ++ " \\\n" ++
+   "\t-when \"" ++ when' n ++ "\" \\\n" ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
@@ -214,7 +214,7 @@ genFallTransition cell trans outPin inPin =
    "\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
-   "\t-when " ++ when' n ++ " \\\n" ++
+   "\t-when \"" ++ when' n ++ "\" \\\n" ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
