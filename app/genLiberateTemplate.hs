@@ -190,6 +190,7 @@ genRiseTransition cell trans outPin inPin =
    "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+   "\t-when " ++ when' n ++ " \\\n" ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
@@ -202,6 +203,9 @@ genRiseTransition cell trans outPin inPin =
     pins = inPins' ++ Map.keys outPins'
     genVector' m = genVector pins [inPin, outPin] $ Map.insert outPin True m
     trans' = [(n, m) | (_, n, m) <- filter (\(a, _, _) -> Map.member inPin a) trans]
+    when' m = let
+      minterm = Map.delete inPin $ Map.delete outPin m
+      in show $ toBoolExpr minterm
 
 genFallTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genFallTransition cell trans outPin inPin =
@@ -210,6 +214,7 @@ genFallTransition cell trans outPin inPin =
    "\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+   "\t-when " ++ when' n ++ " \\\n" ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
@@ -222,6 +227,9 @@ genFallTransition cell trans outPin inPin =
     pins = inPins' ++ outPins'
     genVector' m = genVector pins [inPin, outPin] $ Map.insert outPin False m
     trans' = [(n, m) | (_, n, m) <- filter (\(a, _, _) -> Map.member inPin a) trans]
+    when' m = let
+      minterm = Map.delete inPin $ Map.delete outPin m
+      in show $ toBoolExpr minterm
 
 genStaticArcs :: NCLCell -> [String]
 genStaticArcs cell = concatMap (genStaticArc cell trans) $ inPins cell where
@@ -253,6 +261,4 @@ genStaticArc cell trans inPin =
 
     hiddenWhen m = let
       minterm = Map.delete inPin m
-      vars = Map.keysSet minterm
-      cover = Cover vars $ Set.singleton minterm
-      in show (fromCover cover :: BoolExpr)
+      in show $ toBoolExpr minterm
