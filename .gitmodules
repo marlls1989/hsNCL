@@ -4,6 +4,3 @@
 [submodule "deps/liberty"]
 	path = deps/liberty
 	url = https://github.com/marlls1989/liberty.git
-[submodule "deps/bitset"]
-	path = deps/bitset
-	url = https://github.com/marlls1989/bitset.git
