@@ -8,6 +8,7 @@ module Data.NCLCell (
   CharTemplate(..),
   CellAlias(..),
   NCLCellsMap,
+  OutPin(..),
   emptyNCLCell,
   emptyNCLLibrary,
   cellValidCover
@@ -45,14 +46,18 @@ data NCLLibrary = NCLLibrary {
 data NCLCell = NCLCell {
   aliases :: Map String CellAlias,
   inPins :: Set String,
-  outPins :: Map String BoolExpr} deriving (Generic)
+  outPins :: Map String OutPin} deriving (Generic)
 
+data OutPin = OutPin {
+  function :: BoolExpr,
+  vfunction :: Maybe BoolExpr} deriving (Generic)
 
 -- TODO: Need rewrite
 cellValidCover :: NCLCell -> Cover
-cellValidCover cell = toCover . simplify . foldMap pinValidCover $ Map.toList $ outPins cell
+cellValidCover cell = toCover . simplify . foldMap pinValidCover . Map.toList $ outPins cell
   where
-    pinValidCover (name, expr) = let
+    pinValidCover (name, pin) = let
+      expr = function pin
       onExpr = (toBoolExpr . onCover expr $ inPins cell) .&. defineVar name
       offExpr = (toBoolExpr . offCover expr $ inPins cell) .&. complement (defineVar name)
       undefExpr = toBoolExpr . undefCover expr $ inPins cell
@@ -105,7 +110,7 @@ cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins
   outPins' = Set.elems outPins
   udpInstances :: [(String, String)] -> [Verilog.ModuleItem]
   udpInstances [] = []
-  udpInstances (x:xs) = Verilog.Instance (fst x) [] ("u_" ++ fst x) [ (n, Just $ Verilog.Ident n) | n <- snd x : inPins'] : udpInstances xs
+  udpInstances (x:xs) = Verilog.Instance (fst x) [] ("u_" ++ fst x) [ (Nothing, Just $ Verilog.Ident n) | n <- snd x : inPins'] : udpInstances xs
   specifyBlock = Verilog.Specify [Verilog.PathDelay x y 0.1 0.1 | (x,y) <- Set.toList $ Set.cartesianProduct inPins outPins]
 
 instance Verilog.ToVerilogModule (String, NCLCell) where
@@ -120,7 +125,7 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
       outPinsUDPs :: [String] -> [Verilog.Module]
       outPinsUDPs [] = []
       outPinsUDPs (x:xs) =
-        outPinUDP (name ++ '_':x) x inPins (outPins Map.! x)
+        outPinUDP (name ++ '_':x) x inPins (function (outPins Map.! x))
         : outPinsUDPs xs
 
       cellAliasModules :: [String] -> [Verilog.Module]
@@ -129,8 +134,15 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
         cellAliasModule x outPins' inPins [(name ++ '_':p, p) | p <- Map.keys outPins]
         : cellAliasModules xs
 
-instance ToJSON CellAlias
+stripNulls xs = filter (\(_,v) -> v /= Null) xs
+
 instance FromJSON CellAlias
+instance ToJSON CellAlias where
+  toJSON x = object $ stripNulls
+             [
+               "charTemplate" .= (charTemplate x),
+               "pexModel" .= (pexModel x)
+             ]
 
 instance ToJSON NCLCell
 instance FromJSON NCLCell
@@ -140,3 +152,12 @@ instance FromJSON CharTemplate
 
 instance ToJSON NCLLibrary
 instance FromJSON NCLLibrary
+
+instance FromJSON OutPin
+instance ToJSON OutPin where
+  toJSON x = object $ stripNulls
+             [
+               "function" .= (function x),
+               "vfunction" .= (vfunction x)
+             ]
+

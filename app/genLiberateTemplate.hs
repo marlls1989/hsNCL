@@ -62,10 +62,16 @@ genLibertyCell (_, cell) = map (\name -> Liberty.Group "cell" [Liberty.StrVal na
                                          (genLibertyOutPin (inPins cell) <$> Map.toList (outPins cell)) ++
                                          (genLibertyInPin <$> Set.elems (inPins cell))) . Map.keys $ aliases cell
 
-genLibertyOutPin :: VarSet -> (String, BoolExpr) -> Liberty
-genLibertyOutPin inpins (name, expr) = Liberty.Group "pin" [Liberty.StrVal name]
-                                [Liberty.Atrib "direction" $ Liberty.StrVal "output",
-                                 Liberty.Atrib "function" . Liberty.StrVal $ "\""++ (show .toBoolExpr $ minOnCover expr inpins) ++"\""]
+genLibertyOutPin :: VarSet -> (String, OutPin) -> Liberty
+genLibertyOutPin inpins (name, pin) = let
+  expr
+    | isJust (vfunction pin) = fromJust $ vfunction pin
+    | otherwise = function pin
+  in
+    Liberty.Group "pin" [Liberty.StrVal name]
+    [Liberty.Atrib "direction" $ Liberty.StrVal "output",
+      Liberty.Atrib "function" . Liberty.StrVal $ "\""++
+      (show .toBoolExpr $ minOnCover expr inpins) ++"\""]
 
 genLibertyInPin :: String -> Liberty
 genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]
@@ -99,7 +105,7 @@ genCellDefinition :: NCLCell -> [String]
 genCellDefinition cell@NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
   genCellAlias inPins outPins <$> Map.toList aliases
 
-genCellAlias :: Set String -> Map String BoolExpr -> (String, CellAlias)
+genCellAlias :: Set String -> Map String OutPin -> (String, CellAlias)
              -> String
 genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) = let
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
@@ -144,7 +150,7 @@ genTransitionArcs' c outPin = concatMap (genRiseTransition c rise outPin) inPins
                               concatMap (genFallTransition c fall outPin) inPins'
   where
     inPins' = Set.elems $ inPins c
-    expr = outPins c Map.! outPin
+    expr = function $ outPins c Map.! outPin
     onCover' = maximizeCover . onCover expr $ inPins c
     offCover' = maximizeCover . offCover expr $ inPins c
     undefCover' = maximizeCover . undefCover expr $ inPins c
@@ -186,8 +192,8 @@ genStaticPrevector cell target = genPrevector (Set.elems inPins') path where
 genRiseTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genRiseTransition cell trans outPin inPin =
   ["define_arc \\\n" ++
-   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
+   --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   --"\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    "\t-when \"" ++ when' n ++ "\" \\\n" ++
@@ -210,8 +216,8 @@ genRiseTransition cell trans outPin inPin =
 genFallTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genFallTransition cell trans outPin inPin =
   ["define_arc \\\n" ++
-   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   "\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
+   --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   --"\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    "\t-when \"" ++ when' n ++ "\" \\\n" ++
@@ -243,8 +249,8 @@ genStaticArcs cell = concatMap (genStaticArc cell trans) $ inPins cell where
 genStaticArc :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> [String]
 genStaticArc cell trans inPin =
     ["define_arc -type hidden \\\n" ++
-     "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-     "\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
+     --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+     --"\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
      "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
      "\t-vector {" ++ genVector' m ++ "} \\\n" ++
      "\t-when \"" ++ hiddenWhen m ++ "\" \\\n" ++
