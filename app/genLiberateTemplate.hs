@@ -78,8 +78,11 @@ genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]
                        [Liberty.Atrib "direction" $ Liberty.StrVal "input"]
 
 genCellsTemplate :: NCLLibrary -> String
-genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates} =
-  unlines $ (genCharTemplate <$> Map.toList charTemplates) ++ concatMap genCellDefinition (Map.elems cells)
+genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates}
+  | isJust charTemplates = 
+    unlines $ (genCharTemplate <$> (Map.toList $ fromJust charTemplates)) ++
+    concatMap genCellDefinition (Map.elems cells)
+  | otherwise = ""
 
 genArcsTemplate :: NCLLibrary -> String
 genArcsTemplate = unlines . concatMap genCellArcs . Map.elems . cells

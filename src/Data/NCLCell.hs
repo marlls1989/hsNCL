@@ -29,32 +29,35 @@ import qualified Data.Set as Set
 
 type NCLCellsMap = Map String NCLCell
 
-data CharTemplate = CharTemplate {
-  slew :: [Float],
-  load :: [Float] } deriving (Generic)
+data CharTemplate = CharTemplate
+                    { slew :: [Float]
+                    , load :: [Float] } deriving (Generic)
 
-data CellAlias = CellAlias {
-  charTemplate :: Maybe String,
-  pexModel :: Maybe String} deriving (Generic)
+data CellAlias = CellAlias
+  { charTemplate :: Maybe String
+  , pexModel :: Maybe String
+  , schModel :: Maybe String } deriving (Generic)
 
 data NCLLibrary = NCLLibrary {
   name :: String,
   authors :: [String],
-  charTemplates :: Map String CharTemplate,
+  charTemplates :: Maybe (Map String CharTemplate),
   cells :: NCLCellsMap } deriving (Generic)
 
-data NCLCell = NCLCell {
-  aliases :: Map String CellAlias,
-  inPins :: Set String,
-  outPins :: Map String OutPin} deriving (Generic)
+data NCLCell = NCLCell
+  { aliases :: Map String CellAlias
+  , stateTable :: Maybe (Map String BoolExpr)
+  , inPins :: Set String
+  , outPins :: Map String OutPin} deriving (Generic)
 
-data OutPin = OutPin {
-  function :: BoolExpr,
-  vfunction :: Maybe BoolExpr} deriving (Generic)
+data OutPin = OutPin
+  { function :: BoolExpr
+  , vfunction :: Maybe BoolExpr
+  , vclk :: Maybe BoolExpr} deriving (Generic)
 
 -- TODO: Need rewrite
 cellValidCover :: NCLCell -> Cover
-cellValidCover cell = toCover . simplify . foldMap pinValidCover . Map.toList $ outPins cell
+cellValidCover cell = toCover . simplify . foldr (.&.) T . fmap pinValidCover . Map.toList $ outPins cell
   where
     pinValidCover (name, pin) = let
       expr = function pin
@@ -64,16 +67,17 @@ cellValidCover cell = toCover . simplify . foldMap pinValidCover . Map.toList $ 
       in onExpr .|. offExpr .|. undefExpr
 
 
-emptyNCLCell = NCLCell {
-  aliases = Map.empty,
-  inPins = Set.empty,
-  outPins = Map.empty}
+emptyNCLCell = NCLCell
+  { aliases = Map.empty
+  , inPins = Set.empty
+  , outPins = Map.empty
+  , stateTable = Nothing }
 
 emptyNCLLibrary = NCLLibrary {
   name = "",
   authors = [],
   cells = Map.empty,
-  charTemplates = Map.empty}
+  charTemplates = Nothing}
 
 truthTable :: BoolExpr -> VarSet -> Map Minterm TriStateLogic
 truthTable exp vars = Map.fromList $ concat
@@ -139,25 +143,28 @@ stripNulls xs = filter (\(_,v) -> v /= Null) xs
 instance FromJSON CellAlias
 instance ToJSON CellAlias where
   toJSON x = object $ stripNulls
-             [
-               "charTemplate" .= (charTemplate x),
-               "pexModel" .= (pexModel x)
-             ]
+             [ "charTemplate" .= (charTemplate x)
+             , "pexModel" .= (pexModel x)
+             , "schModel" .= (schModel x) ]
 
-instance ToJSON NCLCell
 instance FromJSON NCLCell
+instance ToJSON NCLCell
+
 
 instance ToJSON CharTemplate
 instance FromJSON CharTemplate
 
-instance ToJSON NCLLibrary
 instance FromJSON NCLLibrary
-
+instance ToJSON NCLLibrary where
+  toJSON x = object $ stripNulls
+             [ "name" .= (name x)
+             , "authors" .= (authors x)
+             , "charTemplates" .= (charTemplates x)
+             , "cells" .= (cells x)]
+  
 instance FromJSON OutPin
 instance ToJSON OutPin where
   toJSON x = object $ stripNulls
-             [
-               "function" .= (function x),
-               "vfunction" .= (vfunction x)
-             ]
-
+             [ "function" .= (function x)
+             , "vfunction" .= (vfunction x)]
+  
