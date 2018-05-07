@@ -26,7 +26,7 @@ main = do
       B.putStr . encode $ genLibraryVFunctions lib
 
 genLibraryVFunctions :: NCLLibrary -> NCLLibrary
-genLibraryVFunctions lib = lib{cells = (Map.mapWithKey genCellVFunction (cells lib))}
+genLibraryVFunctions lib = lib{cells = Map.mapWithKey genCellVFunction (cells lib)}
 
 genCellVFunction :: String -> NCLCell -> NCLCell
 genCellVFunction cellName
@@ -36,7 +36,7 @@ genCellVFunction cellName
   | otherwise = genPosVFunction
 
 genPosVFunction :: NCLCell -> NCLCell
-genPosVFunction cell = cell{outPins = fixPin <$> (outPins cell)} where
+genPosVFunction cell = cell{outPins = fixPin <$> outPins cell} where
   fixPin pin = fixPin' $ pin {function = simplify $ function pin}
   fixPin' pin
     | isJust $ vfunction pin = pin
@@ -45,7 +45,7 @@ genPosVFunction cell = cell{outPins = fixPin <$> (outPins cell)} where
         in pin {vfunction = vf}
 
 genNegVFunction :: NCLCell -> NCLCell
-genNegVFunction cell = cell{outPins = fixPin <$> (outPins cell)} where
+genNegVFunction cell = cell{outPins = fixPin <$> outPins cell} where
   fixPin pin = fixPin' $ pin {function = simplify $ function pin}
   fixPin' pin
     | isJust $ vfunction pin = pin

@@ -143,9 +143,9 @@ stripNulls xs = filter (\(_,v) -> v /= Null) xs
 instance FromJSON CellAlias
 instance ToJSON CellAlias where
   toJSON x = object $ stripNulls
-             [ "charTemplate" .= (charTemplate x)
-             , "pexModel" .= (pexModel x)
-             , "schModel" .= (schModel x) ]
+             [ "charTemplate" .= charTemplate x
+             , "pexModel" .= pexModel x
+             , "schModel" .= schModel x ]
 
 instance FromJSON NCLCell
 instance ToJSON NCLCell
@@ -157,14 +157,14 @@ instance FromJSON CharTemplate
 instance FromJSON NCLLibrary
 instance ToJSON NCLLibrary where
   toJSON x = object $ stripNulls
-             [ "name" .= (name x)
-             , "authors" .= (authors x)
-             , "charTemplates" .= (charTemplates x)
-             , "cells" .= (cells x)]
-  
+             [ "name" .= name x
+             , "authors" .= authors x
+             , "charTemplates" .= charTemplates x
+             , "cells" .= cells x]
+
 instance FromJSON OutPin
 instance ToJSON OutPin where
   toJSON x = object $ stripNulls
-             [ "function" .= (function x)
-             , "vfunction" .= (vfunction x)]
-  
+             [ "function" .= function x
+             , "vfunction" .= vfunction x]
+

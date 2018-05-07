@@ -79,8 +79,8 @@ genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]
 
 genCellsTemplate :: NCLLibrary -> String
 genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates}
-  | isJust charTemplates = 
-    unlines $ (genCharTemplate <$> (Map.toList $ fromJust charTemplates)) ++
+  | isJust charTemplates =
+    unlines $ (genCharTemplate <$> Map.toList (fromJust charTemplates)) ++
     concatMap genCellDefinition (Map.elems cells)
   | otherwise = ""
 
