@@ -13,23 +13,27 @@ import Data.Map (Map)
 import qualified Data.Map as Map
 
 defineTclMap :: String -> Map String String -> String
-defineTclMap name map = "array set " ++ name ++ " { \\\n" ++
-  concatMap (\(k, v) -> "\t{" ++ k ++ "} " ++ "{" ++ v ++ "} \\\n") (Map.toList map) ++ "}"
+defineTclMap name map = "array set " ++ name ++ " { " ++ intercalate "\\\n    "
+  ([] : ((\(k, v) -> "{" ++ k ++ "} " ++ "{" ++ v ++ "} ") <$> Map.toList map)) ++ "}"
 
-tclList :: [String] -> String
-tclList list = "{ \\\n" ++
-  concatMap (\x -> "\t{" ++ x ++ "} \\\n") list ++ "}"
+defineTclList :: String -> [String] -> String
+defineTclList name list = "set " ++ name ++ " { " ++
+  intercalate "\\\n    " ([] : map (\x -> "{" ++ x ++ "} ") list) ++ "}"
 
-genNegCellsList :: Set NCLCell -> String
-genNegCellsList cells = "set negativeMonotoneCells " ++
-                        (tclList . concatMap (Map.keys . aliases) $ Set.elems negCells)
-  where negCells = Set.filter
+genNegCellList :: [NCLCell] -> String
+genNegCellList cells = genCellList "negativeMonotoneCells" negCells
+  where negCells = filter
           (\cell -> all (\x -> isNegativeMonotone $ onCover (function x) (inPins cell))
             $ outPins cell) cells
 
+genCellList :: String -> [NCLCell] -> String
+genCellList name = defineTclList name . concatMap (Map.keys . aliases)
+
 genSDDSTables :: NCLLibrary -> NCLLibrary -> String
 genSDDSTables ncl nclp = unlines
-  [genNegCellsList . Set.fromList $ concatMap (Map.elems . cells) [ncl, nclp]]
+  [ genNegCellList $ concatMap (Map.elems . cells) [ncl, nclp]
+  , genCellList "nclCells" . Map.elems $ cells ncl
+  , genCellList "nclpCells" . Map.elems $ cells nclp]
 
 main = do
   [inNCL, inNCLP] <- getArgs
