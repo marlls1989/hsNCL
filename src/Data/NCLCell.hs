@@ -122,8 +122,9 @@ cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins
   inPins' = Set.elems inPins
   outPins' = Set.elems outPins
   udpInstances :: [(String, String)] -> [Verilog.ModuleItem]
-  udpInstances [] = []
-  udpInstances (x:xs) = Verilog.Instance (fst x) [] ("u_" ++ fst x) [ (Nothing, Just $ Verilog.Ident n) | n <- snd x : inPins'] : udpInstances xs
+  udpInstances = map
+    (\x -> Verilog.Instance (fst x) [] ("u_" ++ fst x)
+           [ (Nothing, Just $ Verilog.Ident n) | n <- snd x : inPins'])
   specifyBlock = Verilog.Specify [Verilog.PathDelay x y 0.1 0.1 | (x,y) <- Set.toList $ cartesianProduct inPins outPins]
 
 instance Verilog.ToVerilogModule (String, NCLCell) where
@@ -136,18 +137,14 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
       outPins' = Map.keysSet outPins
 
       outPinsUDPs :: [String] -> [Verilog.Module]
-      outPinsUDPs [] = []
-      outPinsUDPs (x:xs) =
-        outPinUDP (name ++ '_':x) x inPins (function (outPins Map.! x))
-        : outPinsUDPs xs
+      outPinsUDPs = map 
+        (\x -> outPinUDP (name ++ '_':x) x inPins (function (outPins Map.! x)))
 
       cellAliasModules :: [String] -> [Verilog.Module]
-      cellAliasModules [] = []
-      cellAliasModules (x:xs) =
-        cellAliasModule x outPins' inPins [(name ++ '_':p, p) | p <- Map.keys outPins]
-        : cellAliasModules xs
+      cellAliasModules = map
+        (\x -> cellAliasModule x outPins' inPins [(name ++ '_':p, p) | p <- Map.keys outPins])
 
-stripNulls xs = filter (\(_,v) -> v /= Null) xs
+stripNulls = filter (\(_,v) -> v /= Null)
 
 instance FromJSON CellAlias
 instance ToJSON CellAlias where
