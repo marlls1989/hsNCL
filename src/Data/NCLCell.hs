@@ -1,6 +1,7 @@
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE CPP #-}
 
 module Data.NCLCell (
   NCLCell(..),
@@ -18,6 +19,7 @@ import Data.Logic
 import qualified Language.Verilog as Verilog
 
 import GHC.Generics
+import Control.Applicative
 import Data.Yaml
 import Data.Tuple
 import Data.List
@@ -28,6 +30,13 @@ import Data.Set (Set)
 import qualified Data.Set as Set
 
 type NCLCellsMap = Map String NCLCell
+
+#if MIN_VERSION_containers(0,5,11)
+cartesianProduct = Set.cartesianProduct
+#else
+cartesianProduct :: (Ord a, Ord b) => Set a -> Set b -> Set (a, b)
+cartesianProduct xs ys = Set.fromList $ liftA2 (,) (Set.toList xs) (Set.toList ys)
+#endif
 
 data CharTemplate = CharTemplate
                     { slew :: [Float]
@@ -115,7 +124,7 @@ cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins
   udpInstances :: [(String, String)] -> [Verilog.ModuleItem]
   udpInstances [] = []
   udpInstances (x:xs) = Verilog.Instance (fst x) [] ("u_" ++ fst x) [ (Nothing, Just $ Verilog.Ident n) | n <- snd x : inPins'] : udpInstances xs
-  specifyBlock = Verilog.Specify [Verilog.PathDelay x y 0.1 0.1 | (x,y) <- Set.toList $ Set.cartesianProduct inPins outPins]
+  specifyBlock = Verilog.Specify [Verilog.PathDelay x y 0.1 0.1 | (x,y) <- Set.toList $ cartesianProduct inPins outPins]
 
 instance Verilog.ToVerilogModule (String, NCLCell) where
   toVerilogModuleList

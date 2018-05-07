@@ -25,7 +25,7 @@ build-tools:
 
 dependencies:
 - base >= 4.7 && < 5
-- containers >= 0.5.11.0
+- containers >= 0.5.10.0
 - mtl
 - array
 - text

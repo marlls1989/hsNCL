@@ -1,5 +1,4 @@
-{-# LANGUAGE UndecidableInstances #-}
-{-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE UndecidableInstances, FlexibleInstances, CPP #-}
 module Data.Logic.Expression.BoolExpr
   ( BoolExpr (..)
   , ToBoolExpr (..)
@@ -16,6 +15,15 @@ import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 import Data.Yaml
 import qualified Language.Verilog as Verilog
+
+import Control.Applicative
+
+#if MIN_VERSION_containers(0,5,11)
+cartesianProduct = Set.cartesianProduct
+#else
+cartesianProduct :: (Ord a, Ord b) => Set a -> Set b -> Set (a, b)
+cartesianProduct xs ys = Set.fromList $ liftA2 (,) (Set.toList xs) (Set.toList ys)
+#endif
 
 isNegation (Not _) = True
 isNegation _       = False
@@ -144,7 +152,7 @@ instance DNFExpression BoolExpr where
     toDNF' e = e
     orSet (Or _ es) = es
     orSet e = Set.singleton e
-    dist x y = Set.map (uncurry (.&.)) $ Set.cartesianProduct x y
+    dist x y = Set.map (uncurry (.&.)) $ cartesianProduct x y
 
 instance Verilog.ToVerilogExpression BoolExpr where
   toVerilogExpression = show' where

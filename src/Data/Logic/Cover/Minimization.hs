@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Data.Logic.Cover.Minimization
   ( minimizeCover
   , minimiseCover
@@ -21,7 +22,15 @@ import Data.Ord
 import Data.Function
 
 import Control.Monad
+import Control.Applicative
 import Control.Monad.State
+
+#if MIN_VERSION_containers(0,5,11)
+cartesianProduct = Set.cartesianProduct
+#else
+cartesianProduct :: (Ord a, Ord b) => Set a -> Set b -> Set (a, b)
+cartesianProduct xs ys = Set.fromList $ liftA2 (,) (Set.toList xs) (Set.toList ys)
+#endif
 
 -- Need to implement Espresso version
 minimizeCover, minimiseCover :: (ToCover cover) => cover -> cover
@@ -89,7 +98,7 @@ coverDistances :: (ToCover src, ToCover dst) => src -> dst -> [(Minterm, Minterm
 coverDistances srcCover dstCover =
   sortOn (\(a, _, _) -> Map.size a) [(dvars s d, s, d) | (s, d) <- pairs]
   where
-    pairs = Set.elems $ Set.cartesianProduct src dst
+    pairs = Set.elems $ cartesianProduct src dst
     src = getMinterms $ toCover srcCover
     dst = getMinterms $ toCover dstCover
     dvars = Map.differenceWith (\a b -> if a == b then Nothing else Just a)

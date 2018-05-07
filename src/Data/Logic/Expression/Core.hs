@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Data.Logic.Expression.Core
   (module Data.Logic.TriState
   , areEquivalent
@@ -56,7 +57,19 @@ stimuli :: VarSet -> [VarMap Bool]
 stimuli vars = [Map.fromList [(y, Set.member y x) | y <- vs] | x <- stimuli']
   where
     vs = Set.elems vars
-    stimuli' = Set.toList $ Set.powerSet vars
+    stimuli' = Set.toList $ powerSet vars
+
+#if MIN_VERSION_containers(0,5,11)
+powerSet = Set.powerSet
+#else
+powerSet :: (Ord a) => Set a -> Set (Set a)
+powerSet s
+  | Set.null s = Set.singleton Set.empty
+  | otherwise = Set.map (Set.insert x) pxs `Set.union` pxs
+  where
+    (x, xs) = Set.deleteFindMin s
+    pxs = powerSet xs
+#endif
 
 areEquivalent :: (LogicExpression expr) => [expr] -> Bool
 areEquivalent [] = True
