@@ -40,29 +40,29 @@ cartesianProduct xs ys = Set.fromList $ liftA2 (,) (Set.toList xs) (Set.toList y
 
 data CharTemplate = CharTemplate
                     { slew :: [Float]
-                    , load :: [Float] } deriving (Generic)
+                    , load :: [Float] } deriving (Generic, Eq, Ord)
 
 data CellAlias = CellAlias
   { charTemplate :: Maybe String
   , pexModel :: Maybe String
-  , schModel :: Maybe String } deriving (Generic)
+  , schModel :: Maybe String } deriving (Generic, Eq, Ord)
 
 data NCLLibrary = NCLLibrary {
   name :: String,
   authors :: [String],
   charTemplates :: Maybe (Map String CharTemplate),
-  cells :: NCLCellsMap } deriving (Generic)
+  cells :: NCLCellsMap } deriving (Generic, Eq, Ord)
 
 data NCLCell = NCLCell
   { aliases :: Map String CellAlias
   , stateTable :: Maybe (Map String BoolExpr)
   , inPins :: Set String
-  , outPins :: Map String OutPin} deriving (Generic)
+  , outPins :: Map String OutPin} deriving (Generic, Eq, Ord)
 
 data OutPin = OutPin
   { function :: BoolExpr
   , vfunction :: Maybe BoolExpr
-  , vclk :: Maybe BoolExpr} deriving (Generic)
+  , vclk :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
 
 -- TODO: Need rewrite
 cellValidCover :: NCLCell -> Cover
