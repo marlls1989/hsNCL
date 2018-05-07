@@ -20,20 +20,20 @@ defineTclList :: String -> [String] -> String
 defineTclList name list = "set " ++ name ++ " { " ++
   intercalate "\\\n    " ([] : map (\x -> "{" ++ x ++ "} ") list) ++ "}"
 
-genNegCellList :: [NCLCell] -> String
-genNegCellList cells = genCellList "negativeMonotoneCells" negCells
-  where negCells = filter
-          (\cell -> all (\x -> isNegativeMonotone $ onCover (function x) (inPins cell))
-            $ outPins cell) cells
+genNegPinList :: [NCLCell] -> String
+genNegPinList cells = defineTclList "negativeMonotonePins" negPins
+  where negPins = concatMap (\(cell, (pn, _)) -> map (\x -> x ++ "/" ++ pn) . Map.keys $ aliases cell) . filter
+                   (\(cell, (_, x)) -> isNegativeMonotone $ onCover (function x) (inPins cell))
+                   $ concat [[ (cell, pin) | pin <- Map.toList $ outPins cell ] | cell <- cells ]
 
 genCellList :: String -> [NCLCell] -> String
 genCellList name = defineTclList name . concatMap (Map.keys . aliases)
 
 genSDDSTables :: NCLLibrary -> NCLLibrary -> String
 genSDDSTables ncl nclp = unlines
-  [ genNegCellList $ concatMap (Map.elems . cells) [ncl, nclp]
+  [ genNegPinList $ concatMap (Map.elems . cells) [ncl, nclp]
   , genCellList "nclCells" . Map.elems $ cells ncl
-  , genCellList "nclpCells" . Map.elems $ cells nclp]
+  , genCellList "nclpCells" . Map.elems $ cells nclp ]
 
 main = do
   [inNCL, inNCLP] <- getArgs
