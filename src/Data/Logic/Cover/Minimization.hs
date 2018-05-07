@@ -9,8 +9,8 @@ module Data.Logic.Cover.Minimization
   , coverDistances
   , coverTransitionsPath
   , unatenessIn
-  , isPositiveUnate
-  , isNegativeUnate
+  , isPositiveMonotone
+  , isNegativeMonotone
   , isUnate) where
 
 import Data.Logic.Cover.Core
@@ -50,7 +50,7 @@ brutalMinimizeCover = fromCover . brutalMinimizeCover' . toCover
       minterms = brutalMinimize $ getMinterms c
       in Cover (getVariables c) minterms
 
-{-# NOINLINE brutalMinimizeCover #-}
+{-# INLINE[1] brutalMinimizeCover #-}
 {-# RULES
 "bruMinCov/bruMinCov" forall c . brutalMinimizeCover (brutalMinimizeCover c) = brutalMinimizeCover c
 #-}
@@ -82,16 +82,24 @@ reduceMinterms = let
   reduceMinterms' x ys = if any (`Map.isSubmapOf` x) ys then ys else x:ys
   in Set.fromList . foldr reduceMinterms' [] . sortMinterms
 
-maximizeCover, maximiseCover :: (ToCover cover) => cover -> cover
-maximizeCover = fromCover . maximizeCover' . toCover
-maximiseCover = maximizeCover
-{-# INLINE maximizeCover #-}
+{-# INLINE[1] maximizeCover #-}
 {-# INLINE maximiseCover #-}
+maximizeCover, maximiseCover :: (ToCover cover) => cover -> cover
+maximiseCover = maximizeCover
+maximizeCover = fromCover . maximizeCover' . toCover
+  where
+    maximizeCover' c@Cover{getVariables=variables} = expandCover' (getMinterms c) variables
 
 expandCover :: (ToCover cover) => cover -> VarSet -> Cover
 expandCover cover = expandCover' (getMinterms $ toCover cover)
 
-maximizeCover' c@Cover{getVariables=variables} = expandCover' (getMinterms c) variables
+{-# INLINE[1] expandCover #-}
+{-# RULES
+"maximize/maximize" forall c . maximizeCover (maximizeCover c) = maximizeCover c
+"expandCov/expandCov" forall (c :: Cover) v . expandCover (expandCover c v) v = expandCover c v
+"expandMin/expandMin" forall (c :: Minterms) v . expandCover (expandCover c v) v = expandCover c v
+"expandMinL/expandMinL" forall (c :: [Minterm]) v . expandCover (expandCover c v) v = expandCover c v
+#-}
 
 expandCover' :: Minterms -> VarSet -> Cover
 expandCover' minterms = toCover . Set.fromList . foldr expansions' minterms' where
@@ -143,17 +151,20 @@ coverTransitionsPath' src path dst
     (dist, _, _) = head $ coverDistances src new
 
 unatenessIn :: (ToCover cover) => cover -> String -> Unateness
-unatenessIn cover var = let
-  minterms = getMinterms . minimiseCover $ toCover cover
-  posUnate = Set.filter (\x -> Map.member var x && x Map.! var) minterms
-  negUnate = Set.filter (\x -> Map.member var x && not (x Map.! var)) minterms
-  in if not (Set.null posUnate) && not (Set.null negUnate) then NonUnate else
-       if Set.null posUnate then NegUnate else PosUnate
+unatenessIn cover var
+  | null minterms = NonDependent
+  | posUnate && not negUnate = PosUnate
+  | negUnate && not posUnate = NegUnate
+  | otherwise = NonUnate
+  where
+    minterms = Set.filter (Map.member var) . getMinterms . minimiseCover $ toCover cover
+    posUnate = all (Map.! var) minterms
+    negUnate = all (\x -> not (x Map.! var)) minterms
 
-isPositiveUnate, isNegativeUnate, isUnate :: (ToCover cover) => cover -> Bool
-isPositiveUnate = all (== PosUnate) . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
-                  minimiseCover . toCover
-isNegativeUnate = all (== NegUnate) . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
-                  minimiseCover . toCover
+isPositiveMonotone, isNegativeMonotone, isUnate :: (ToCover cover) => cover -> Bool
+isPositiveMonotone = all (== PosUnate) . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
+                     minimiseCover . toCover
+isNegativeMonotone = all (== NegUnate) . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
+                     minimiseCover . toCover
 isUnate = notElem NonUnate . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
           minimiseCover . toCover

@@ -18,7 +18,11 @@ import qualified Data.Set as Set
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 
-data Unateness = NegUnate | NonUnate | PosUnate deriving (Eq, Ord, Show)
+data Unateness = NonUnate
+               | NonDependent
+               | NegUnate
+               | PosUnate
+               deriving (Eq, Ord, Show)
 
 data Cover = Cover { getVariables :: VarSet
                    , getMinterms  :: Minterms } deriving (Eq, Ord)
