@@ -7,7 +7,11 @@ module Data.Logic.Cover.Minimization
   , maximiseCover
   , expandCover
   , coverDistances
-  , coverTransitionsPath) where
+  , coverTransitionsPath
+  , unatenessIn
+  , isPositiveUnate
+  , isNegativeUnate
+  , isUnate) where
 
 import Data.Logic.Cover.Core
 
@@ -41,9 +45,15 @@ minimiseCover = minimizeCover
 
 brutalMinimizeCover :: (ToCover cover) => cover -> cover
 brutalMinimizeCover = fromCover . brutalMinimizeCover' . toCover
-brutalMinimizeCover' c = let
-  minterms = brutalMinimize $ getMinterms c
-  in Cover (getVariables c) minterms
+  where
+    brutalMinimizeCover' c = let
+      minterms = brutalMinimize $ getMinterms c
+      in Cover (getVariables c) minterms
+
+{-# NOINLINE brutalMinimizeCover #-}
+{-# RULES
+"bruMinCov/bruMinCov" forall c . brutalMinimizeCover (brutalMinimizeCover c) = brutalMinimizeCover c
+#-}
 
 brutalMinimize :: Minterms -> Minterms
 brutalMinimize = (`evalState` Set.empty) . brutalMinimize' where
@@ -131,3 +141,19 @@ coverTransitionsPath' src path dst
     path' = Set.fromList [a | (_, _, a) <- filter (\(a, _, _) -> a `Map.isProperSubmapOf` dist) $ coverDistances src path]
     (_, new, _) = head $ coverDistances path dst
     (dist, _, _) = head $ coverDistances src new
+
+unatenessIn :: (ToCover cover) => cover -> String -> Unateness
+unatenessIn cover var = let
+  minterms = getMinterms . minimiseCover $ toCover cover
+  posUnate = Set.filter (\x -> Map.member var x && x Map.! var) minterms
+  negUnate = Set.filter (\x -> Map.member var x && not (x Map.! var)) minterms
+  in if not (Set.null posUnate) && not (Set.null negUnate) then NonUnate else
+       if Set.null posUnate then NegUnate else PosUnate
+
+isPositiveUnate, isNegativeUnate, isUnate :: (ToCover cover) => cover -> Bool
+isPositiveUnate = all (== PosUnate) . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
+                  minimiseCover . toCover
+isNegativeUnate = all (== NegUnate) . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
+                  minimiseCover . toCover
+isUnate = notElem NonUnate . (\x -> Set.map (x `unatenessIn`) $ getVariables x) .
+          minimiseCover . toCover

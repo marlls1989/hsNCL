@@ -4,6 +4,7 @@ module Data.Logic.Cover.Core
   ( module Data.Logic.Expression.Core
   , Cover(..)
   , ToCover(..)
+  , Unateness(..)
   , isCoveredBy
   , mergeCovers
   ) where
@@ -17,8 +18,10 @@ import qualified Data.Set as Set
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 
+data Unateness = NegUnate | NonUnate | PosUnate deriving (Eq, Ord, Show)
+
 data Cover = Cover { getVariables :: VarSet
-                   , getMinterms  :: Minterms } deriving (Eq, Ord, Show)
+                   , getMinterms  :: Minterms } deriving (Eq, Ord)
 
 class ToCover a where
   toCover   :: a -> Cover

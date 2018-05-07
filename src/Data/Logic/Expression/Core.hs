@@ -65,10 +65,10 @@ powerSet = Set.powerSet
 powerSet :: (Ord a) => Set a -> Set (Set a)
 powerSet s
   | Set.null s = Set.singleton Set.empty
-  | otherwise = Set.map (Set.insert x) pxs `Set.union` pxs
-  where
-    (x, xs) = Set.deleteFindMin s
-    pxs = powerSet xs
+  | otherwise = let
+      (x, xs) = Set.deleteFindMin s
+      pxs     = powerSet xs
+    in Set.map (Set.insert x) pxs `Set.union` pxs
 #endif
 
 areEquivalent :: (LogicExpression expr) => [expr] -> Bool
