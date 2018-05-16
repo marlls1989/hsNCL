@@ -5,7 +5,7 @@ import Text.Regex.TDFA
 
 import qualified Data.ByteString as B
 
-import Data.NCLCell
+import Circuit.NCLCell
 import Data.Logic
 
 import Data.Yaml

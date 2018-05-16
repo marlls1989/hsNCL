@@ -46,9 +46,8 @@ minimiseCover = minimizeCover
 brutalMinimizeCover :: (ToCover cover) => cover -> cover
 brutalMinimizeCover = fromCover . brutalMinimizeCover' . toCover
   where
-    brutalMinimizeCover' c = let
-      minterms = brutalMinimize $ getMinterms c
-      in Cover (getVariables c) minterms
+    brutalMinimizeCover' c =
+      Cover (getVariables c) . brutalMinimize $ getMinterms c
 
 {-# INLINE[1] brutalMinimizeCover #-}
 {-# RULES

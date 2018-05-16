@@ -1,4 +1,4 @@
-{-# LANGUAGE UndecidableInstances, FlexibleInstances, CPP #-}
+{-# LANGUAGE FlexibleInstances, CPP #-}
 module Data.Logic.Expression.BoolExpr
   ( BoolExpr (..)
   , ToBoolExpr (..)
@@ -132,9 +132,17 @@ instance ToCover BoolExpr where
     and' = foldr (.&.) T . Map.mapWithKey and''
     and'' key val = if val then Var key else Not (Var key)
 
-instance (ToCover c) => ToBoolExpr c where
+instance ToBoolExpr Cover where
+  fromBoolExpr = toCover
+  toBoolExpr = fromCover
+
+instance ToBoolExpr Minterm where
   fromBoolExpr = fromCover . toCover
-  toBoolExpr = fromCover . toCover
+  toBoolExpr = toBoolExpr . toCover
+
+instance ToBoolExpr Minterms where
+  fromBoolExpr = fromCover . toCover
+  toBoolExpr = toBoolExpr . toCover
 
 instance NNFExpression BoolExpr where
   toNNF = fixBoolExpr . toNNF' where
@@ -148,11 +156,20 @@ instance NNFExpression BoolExpr where
 instance DNFExpression BoolExpr where
   toDNF = fixBoolExpr . toDNF' . toNNF where
     toDNF' (Or _ es) = foldr (.|.) (Not T) $ Set.map toDNF' es
-    toDNF' (And _ es) = foldr (.|.) (Not T) $ foldr dist (Set.singleton T) $ Set.map (orSet . toDNF') es
+    toDNF' (And _ es) = foldr (.|.) (Not T) . foldr dist (Set.singleton T) $ Set.map (orSet . toDNF') es
     toDNF' e = e
     orSet (Or _ es) = es
     orSet e = Set.singleton e
     dist x y = Set.map (uncurry (.&.)) $ cartesianProduct x y
+
+instance CNFExpression BoolExpr where
+  toCNF = fixBoolExpr . toCNF' . toNNF where
+    toCNF' (And _ es) = foldr (.&.) T $ Set.map toCNF' es
+    toCNF' (Or _ es) = foldr (.&.) T . foldr dist (Set.singleton (Not T)) $ Set.map (andSet . toCNF') es
+    toCNF' e = e
+    andSet (And _ es) = es
+    andSet e = Set.singleton e
+    dist x y = Set.map (uncurry (.|.)) $ cartesianProduct x y
 
 instance Verilog.ToVerilogExpression BoolExpr where
   toVerilogExpression = show' where
@@ -183,6 +200,34 @@ instance Verilog.ToVerilogExpression BoolExpr where
         e -> Verilog.BinOp Verilog.Or e a
       in foldr or' (Verilog.ConstBool False) $ show3 <$> Set.elems es
     show3 e = show2 e
+
+instance ToBoolExpr Verilog.Expr where
+  fromBoolExpr = Verilog.toVerilogExpression
+  toBoolExpr (Verilog.Number n)
+    | n == 0 = Not T
+    | otherwise = T
+  toBoolExpr (Verilog.ConstBool a) =
+    case a of
+      True -> T
+      False -> Not T
+  toBoolExpr e@(Verilog.BinOp op a b) =
+    let
+      a' = toBoolExpr a
+      b' = toBoolExpr b
+    in case op of
+      Verilog.And -> a' .&. b'
+      Verilog.BWAnd -> a' .&. b'
+      Verilog.Or -> a' .|. b'
+      Verilog.BWOr -> a' .|. b'
+      Verilog.BWXor -> a' `xor` b'
+      _ -> error $ "Unsuported Verilog expression in BoolExpr: " ++ show e
+  toBoolExpr e@(Verilog.UniOp op a) =
+    let a' = toBoolExpr a
+    in case op of
+      Verilog.Not -> complement a'
+      Verilog.BWNot -> complement a'
+      _ -> error $ "Unsuported Verilog expression in BoolExpr: " ++ show e
+  toBoolExpr e = error $ "Unsuported Verilog expression in BoolExpr: " ++ show e
 
 instance Show BoolExpr where
   show = show' where

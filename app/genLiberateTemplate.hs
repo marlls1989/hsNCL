@@ -4,7 +4,7 @@ import System.Environment
 
 import Data.List
 
-import Data.NCLCell
+import Circuit.NCLCell
 import Data.Logic
 
 import Language.Liberty (Liberty)

@@ -1,7 +1,7 @@
 import System.IO
 import System.Environment
 
-import Data.NCLCell
+import Circuit.NCLCell
 import Data.Logic
 
 import Data.Yaml

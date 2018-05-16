@@ -31,6 +31,7 @@ dependencies:
 - text
 - yaml >= 0.8.25
 - verilog
+- algebraic-graphs >= 0.1.1.1
 
 library:
   source-dirs: src

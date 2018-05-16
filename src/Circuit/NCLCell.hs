@@ -3,17 +3,22 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE CPP #-}
 
-module Data.NCLCell (
-  NCLCell(..),
-  NCLLibrary(..),
-  CharTemplate(..),
-  CellAlias(..),
-  NCLCellsMap,
-  OutPin(..),
-  emptyNCLCell,
-  emptyNCLLibrary,
-  cellValidCover
-  ) where
+module Circuit.NCLCell
+  ( NCLCell(..)
+  , NCLLibrary(..)
+  , CharTemplate(..)
+  , CellAlias(..)
+  , NCLCellsMap
+  , OutPin(..)
+  , emptyNCLCell
+  , emptyNCLLibrary
+  , cellValidCover
+  , isPinNCL
+  , isPinNCLP
+  , isPinNegativeMonotone
+  , isPinPositiveMonotone
+  , isPinSequential )
+where
 
 import Data.Logic
 import qualified Language.Verilog as Verilog
@@ -28,6 +33,7 @@ import Data.Map (Map)
 import qualified Data.Map as Map
 import Data.Set (Set)
 import qualified Data.Set as Set
+import Data.Monoid
 
 type NCLCellsMap = Map String NCLCell
 
@@ -64,7 +70,6 @@ data OutPin = OutPin
   , vfunction :: Maybe BoolExpr
   , vclk :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
 
--- TODO: Need rewrite
 cellValidCover :: NCLCell -> Cover
 cellValidCover cell = toCover . simplify . foldr (.&.) T . fmap pinValidCover . Map.toList $ outPins cell
   where
@@ -74,7 +79,6 @@ cellValidCover cell = toCover . simplify . foldr (.&.) T . fmap pinValidCover . 
       offExpr = (toBoolExpr . offCover expr $ inPins cell) .&. complement (defineVar name)
       undefExpr = toBoolExpr . undefCover expr $ inPins cell
       in onExpr .|. offExpr .|. undefExpr
-
 
 emptyNCLCell = NCLCell
   { aliases = Map.empty
@@ -114,6 +118,33 @@ outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins'
       Just True -> '1'
       Just False -> '0'
 
+isPinNCLP, isPinNCL :: OutPin -> Maybe Bool
+isPinNCLP OutPin{vfunction = (Just vfunction), function = function}
+  | isNegativeMonotone vfunction = return $ minOnCover vfunction inputs  == minOnCover function inputs
+  | isPositiveMonotone vfunction = return $ minOnCover vfunction inputs ==
+                                   minimizeCover (onCover function inputs <> undefCover function inputs)
+  | otherwise = Nothing
+  where
+    inputs = variables vfunction
+isPinNCLP _ = Nothing
+
+isPinNCL OutPin{vfunction = (Just vfunction), function = function}
+  | isPositiveMonotone vfunction = return $ minOnCover vfunction inputs  == minOnCover function inputs
+  | isNegativeMonotone vfunction = return $ minOnCover vfunction inputs ==
+                                   minimizeCover (onCover function inputs <> undefCover function inputs)
+  | otherwise = Nothing
+  where
+    inputs = variables vfunction
+isPinNCL _ = Nothing
+
+isPinNegativeMonotone, isPinPositiveMonotone :: OutPin -> Bool
+isPinNegativeMonotone OutPin{vfunction = (Just vfunction)} = isNegativeMonotone vfunction
+isPinNegativeMonotone OutPin{vfunction = Nothing, function = function} = isNegativeMonotone function
+isPinPositiveMonotone OutPin{vfunction = (Just vfunction)} = isPositiveMonotone vfunction
+isPinPositiveMonotone OutPin{vfunction = Nothing, function = function} = isPositiveMonotone function
+
+isPinSequential :: OutPin -> Bool
+isPinSequential = isJust . vclk
 
 cellAliasModule :: String -> Set String -> Set String -> [(String, String)] -> Verilog.Module
 cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') ([
