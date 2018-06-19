@@ -1,22 +1,23 @@
-{-# LANGUAGE FlexibleInstances, CPP #-}
+{-# LANGUAGE CPP               #-}
+{-# LANGUAGE FlexibleInstances #-}
 module Data.Logic.Expression.BoolExpr
   ( BoolExpr (..)
   , ToBoolExpr (..)
   ) where
 
-import Data.Logic.TriState
-import Data.Logic.Cover.Core
-import Data.Logic.Cover.Minimization
-import Data.Logic.Expression.Core
-import qualified Data.List as List
-import Data.Set (Set)
-import qualified Data.Set as Set
-import Data.Map.Strict (Map)
-import qualified Data.Map.Strict as Map
-import Data.Yaml
-import qualified Language.Verilog as Verilog
+import qualified Data.List                     as List
+import           Data.Logic.Cover.Core
+import           Data.Logic.Cover.Minimization
+import           Data.Logic.Expression.Core
+import           Data.Logic.TriState
+import           Data.Map.Strict               (Map)
+import qualified Data.Map.Strict               as Map
+import           Data.Set                      (Set)
+import qualified Data.Set                      as Set
+import           Data.Yaml
+import qualified Language.Verilog              as Verilog
 
-import Control.Applicative
+import           Control.Applicative
 
 #if MIN_VERSION_containers(0,5,11)
 cartesianProduct = Set.cartesianProduct
@@ -103,18 +104,18 @@ instance Bits BoolExpr where
 
 instance LogicExpression BoolExpr where
   evalLE e map = eval' e where
-    eval' T = trueB
-    eval' (Var v) = map Map.!? v
-    eval' (Not a) = complement $ eval' a
+    eval' T          = trueB
+    eval' (Var v)    = map Map.!? v
+    eval' (Not a)    = complement $ eval' a
     eval' (And _ xs) = foldr (\x y-> y .&. eval' x) trueB xs
-    eval' (Or _ xs) = foldr (\x y -> y .|. eval' x) falseB xs
+    eval' (Or _ xs)  = foldr (\x y -> y .|. eval' x) falseB xs
 
   defineVar = Var
 
-  variables (Var s) = Set.singleton s
-  variables (Not e) = variables e
+  variables (Var s)   = Set.singleton s
+  variables (Not e)   = variables e
   variables (And v _) = v
-  variables (Or v _) = v
+  variables (Or v _)  = v
   simplify = minimizeCover
 
 instance ToCover BoolExpr where
@@ -126,7 +127,7 @@ instance ToCover BoolExpr where
       Not (Var v) -> Set.singleton $ Map.singleton v False
       Or _ s -> Set.unions $ cubes <$> Set.toList s
       And _ s -> Set.singleton . Map.unions $ minterms' <$> Set.toList s where
-        minterms' (Var v) = Map.singleton v True
+        minterms' (Var v)       = Map.singleton v True
         minterms' (Not (Var v)) = Map.singleton v False
   fromCover = foldr (.|.) (Not T) . Set.map and' . getMinterms where
     and' = foldr (.&.) T . Map.mapWithKey and''
@@ -159,7 +160,7 @@ instance DNFExpression BoolExpr where
     toDNF' (And _ es) = foldr (.|.) (Not T) . foldr dist (Set.singleton T) $ Set.map (orSet . toDNF') es
     toDNF' e = e
     orSet (Or _ es) = es
-    orSet e = Set.singleton e
+    orSet e         = Set.singleton e
     dist x y = Set.map (uncurry (.&.)) $ cartesianProduct x y
 
 instance CNFExpression BoolExpr where
@@ -168,36 +169,36 @@ instance CNFExpression BoolExpr where
     toCNF' (Or _ es) = foldr (.&.) T . foldr dist (Set.singleton (Not T)) $ Set.map (andSet . toCNF') es
     toCNF' e = e
     andSet (And _ es) = es
-    andSet e = Set.singleton e
+    andSet e          = Set.singleton e
     dist x y = Set.map (uncurry (.|.)) $ cartesianProduct x y
 
 instance Verilog.ToVerilogExpression BoolExpr where
   toVerilogExpression = show' where
-    show' e@T = show0 e
-    show' e@(Var _) = show0 e
-    show' e@(Not _) = show1 e
+    show' e@T         = show0 e
+    show' e@(Var _)   = show0 e
+    show' e@(Not _)   = show1 e
     show' e@(And _ _) = show2 e
-    show' e@(Or _ _) = show3 e
+    show' e@(Or _ _)  = show3 e
 
-    show0 T = Verilog.ConstBool True
+    show0 T       = Verilog.ConstBool True
     show0 (Var a) = Verilog.Ident a
-    show0 e = show' e
+    show0 e       = show' e
 
     show1 (Not T) = Verilog.ConstBool False
     show1 (Not a) = Verilog.UniOp Verilog.Not $ show1 a
-    show1 e = show0 e
+    show1 e       = show0 e
 
     show2 (And _ es) = let
       and' a b = case b of
         (Verilog.ConstBool True) -> a
-        e -> Verilog.BinOp Verilog.And e a
+        e                        -> Verilog.BinOp Verilog.And e a
       in foldr and' (Verilog.ConstBool True) $ show2 <$> Set.elems es
     show2 e = show1 e
 
     show3 (Or _ es) = let
       or' a b = case b of
         (Verilog.ConstBool False) -> a
-        e -> Verilog.BinOp Verilog.Or e a
+        e                         -> Verilog.BinOp Verilog.Or e a
       in foldr or' (Verilog.ConstBool False) $ show3 <$> Set.elems es
     show3 e = show2 e
 
@@ -207,9 +208,8 @@ instance ToBoolExpr Verilog.Expr where
     | n == 0 = Not T
     | otherwise = T
   toBoolExpr (Verilog.ConstBool a) =
-    case a of
-      True -> T
-      False -> Not T
+    if a then T else Not T
+
   toBoolExpr e@(Verilog.BinOp op a b) =
     let
       a' = toBoolExpr a
@@ -231,25 +231,25 @@ instance ToBoolExpr Verilog.Expr where
 
 instance Show BoolExpr where
   show = show' where
-    show' e@T = show0 e
-    show' e@(Var _) = show0 e
-    show' e@(Not _) = show1 e
+    show' e@T         = show0 e
+    show' e@(Var _)   = show0 e
+    show' e@(Not _)   = show1 e
     show' e@(And _ _) = show2 e
-    show' e@(Or _ _) = show3 e
+    show' e@(Or _ _)  = show3 e
 
-    show0 T = "1"
+    show0 T       = "1"
     show0 (Var a) = a
-    show0 e = "(" ++ show' e ++ ")"
+    show0 e       = "(" ++ show' e ++ ")"
 
     show1 (Not T) = "0"
     show1 (Not a) = '!' : show1 a
-    show1 e = show0 e
+    show1 e       = show0 e
 
     show2 (And _ es) = List.intercalate "*" $ Set.toList $ Set.map show2 es
-    show2 e = show1 e
+    show2 e          = show1 e
 
     show3 (Or _ es) = List.intercalate "+" $ Set.toList $ Set.map show3 es
-    show3 e = show2 e
+    show3 e         = show2 e
 
 instance ToJSON BoolExpr where
   toJSON = toJSON . show
