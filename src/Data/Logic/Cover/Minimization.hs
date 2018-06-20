@@ -47,7 +47,10 @@ brutalMinimizeCover :: (ToCover cover) => cover -> cover
 brutalMinimizeCover = fromCover . brutalMinimizeCover' . toCover
   where
     brutalMinimizeCover' c =
-      Cover (getVariables c) . brutalMinimize $ getMinterms c
+      let minterms = brutalMinimize $ getMinterms c
+          variables = Set.foldr (\x y -> Set.union y $ Map.keysSet x)
+                      Set.empty minterms
+      in Cover variables minterms
 
 {-# INLINE[1] brutalMinimizeCover #-}
 {-# RULES
@@ -66,8 +69,9 @@ brutalMinimize = (`evalState` Set.empty) . brutalMinimize' where
         brutalMinimize' . reduceMinterms $ mergeMinterms input
 
 mergeMinterms :: Minterms -> Minterms
-mergeMinterms = Set.fromList . concatMap merge' . groupBy (Set.isSubsetOf `on` Map.keysSet) .
-                sortOn (negate . Set.size . Map.keysSet) . sortOn Map.keysSet . Set.toList where
+mergeMinterms = Set.fromList . concatMap merge' .
+                groupBy (Set.isSubsetOf `on` Map.keysSet) .
+                sortOn (negate . Map.size) . Set.elems where
   merge' [] = []
   merge' (x:xs) = let
     diffs = Map.differenceWith (\a b -> if a == b then Nothing else Just a) x <$> xs

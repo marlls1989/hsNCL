@@ -1,6 +1,5 @@
 module Data.Logic.DualRail
-  ( falseExpr
-  , trueExpr
+  ( drExpand
   ) where
 
 
@@ -9,12 +8,11 @@ import           Data.Logic.Expression.BoolExpr
 import           Data.Set                       (Set)
 import qualified Data.Set                       as Set
 
-falseExpr, trueExpr :: BoolExpr -> BoolExpr
-trueExpr = trueExpr' . simplify where
-  trueExpr' (Not (Var v))   = Var $ v ++ "_f"
-  trueExpr' (Var v)         = Var $ v ++ "_t"
-  trueExpr' (And vars exps) = And vars $ Set.map trueExpr exps
-  trueExpr' (Or vars exps)  = Or vars $ Set.map trueExpr exps
-  trueExpr' e               = e
-
-falseExpr = trueExpr . complement
+drExpand :: (ToCover c, ToBoolExpr c) => c -> BoolExpr
+drExpand = e . toBoolExpr . maximiseCover where
+  e (Not (Var v))   = Var $ v ++ "_f"
+  e (Var v)         = Var $ v ++ "_t"
+  e (And vars exps) = And vars $ Set.map e exps
+  e (Or vars exps)  = Or vars $ Set.map e exps
+  e (Not exp)       = Not $ e exp
+  e x               = x

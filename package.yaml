@@ -73,6 +73,18 @@ executables:
     - regex-tdfa
     - hsNCL
     - yaml
+  genAdder:
+    main:                genAdder.hs
+    source-dirs:         app
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    - -with-rtsopts=-N
+    dependencies:
+    - bytestring
+    - regex-tdfa
+    - hsNCL
+    - yaml
 
 tests:
   hsNCL-test:

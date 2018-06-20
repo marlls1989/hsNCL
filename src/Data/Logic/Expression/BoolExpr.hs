@@ -29,24 +29,17 @@ cartesianProduct xs ys = Set.fromList $ liftA2 (,) (Set.toList xs) (Set.toList y
 isNegation (Not _) = True
 isNegation _       = False
 
-checkAbsurd (And _ s) = let
+-- CheckAbsurd is only used internally on And/Or compositions to keep DNF cover equivalent
+checkAbsurd s = let
   (n, p) = Set.partition isNegation s
-  in any (\(Not x) -> elem x p) n
-checkAbsurd _ = False
-
-checkTautology (Or _ s) = let
-  (n, p) = Set.partition isNegation s
-  in any (\(Not x) -> elem x p) n
-checkTautology _ = False
+  in any (\(Not x) -> Set.member x p) n
 
 
 fixBoolExpr e@(And v s)
   | Set.size s == 1 = fixBoolExpr $ Set.elemAt 0 s
-  | checkAbsurd e = Not T
   | otherwise = foldr (.&.) T $ Set.map fixBoolExpr s
 fixBoolExpr e@(Or v s)
   | Set.size s == 1 = fixBoolExpr $ Set.elemAt 0 s
-  | checkTautology e = T
   | otherwise = foldr (.|.) (Not T) $ Set.map fixBoolExpr s
 fixBoolExpr (Not (Not e)) = fixBoolExpr e
 fixBoolExpr (Not e) = Not $ fixBoolExpr e
@@ -65,30 +58,64 @@ class ToBoolExpr a where
 instance Bits BoolExpr where
   complement (Not a) = a
   complement a       = Not a
+  (Not T) .&. b  = Not T
+  a .&. (Not T)  = Not T
+  T .&. b        = b
+  a .&. T        = a
 
-  (Not T)  .&. b        = Not T
-  b        .&. (Not T)  = Not T
-  T        .&. b        = b
-  a        .&. T        = a
-  And va a .&. And vb b = And (Set.union va vb) (Set.union a b)
-  And va a .&. b        = And (Set.union va $ variables b) (Set.insert b a)
-  a        .&. And vb b = And (Set.union vb $ variables a) (Set.insert a b)
-  a        .&. b        = And (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+  And va a .&. And vb b
+    | checkAbsurd s = Not T
+    | otherwise = And (Set.union va vb) s where
+        s = Set.union a b
 
-  (Not T) .|. b       = b
-  a       .|. (Not T) = a
-  T       .|. b       = T
-  a       .|. T       = T
-  Or va a .|. Or vb b = Or (Set.union va vb) (Set.union a b)
-  Or va a .|. b       = Or (Set.union va $ variables b) (Set.insert b a)
-  a       .|. Or vb b = Or (Set.union vb $ variables a) (Set.insert a b)
-  a       .|. b       = Or (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+  And va a .&. b@(Not e)
+    | Set.member e a = Not T
+    | otherwise      = And (Set.union va $ variables b) (Set.insert b a)
+  And va a  .&. b        = And (Set.union va $ variables b) (Set.insert b a)
 
-  T       `xor` b       = Not b
-  a       `xor` T       = Not a
-  (Not T) `xor` b       = b
-  a       `xor` (Not T) = a
-  a       `xor` b       = (a .|. b) .&. complement (a .&. b)
+  a@(Not e) .&. And vb b
+    | Set.member e b = Not T
+    | otherwise = And (Set.union vb $ variables a) (Set.insert a b)
+
+  a .&. And vb b = And (Set.union vb $ variables a) (Set.insert a b)
+
+  a@(Not e) .&. b
+    | a == b = Not T
+    | otherwise = And (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+
+  a .&. b@(Not e)
+    | a == e = Not T
+    | otherwise = And (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+
+  a .&. b = And (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+
+  (Not T) .|. b = b
+  a .|. (Not T) = a
+  T .|. b = T
+  a .|. T = T
+
+  Or va a .|. Or vb b
+    | checkAbsurd s = T
+    | otherwise = Or (Set.union va vb) s where
+        s = Set.union a b
+
+  Or va a .|. b@(Not e)
+    | Set.member e a = T
+    | otherwise = Or (Set.union va $ variables b) (Set.insert b a)
+  Or va a .|. b = Or (Set.union va $ variables b) (Set.insert b a)
+
+  a@(Not e) .|. Or vb b
+    | Set.member e b = T
+    | otherwise = Or (Set.union vb $ variables a) (Set.insert a b)
+
+  a .|. Or vb b = Or (Set.union vb $ variables a) (Set.insert a b)
+  a .|. b = Or (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+
+  T `xor` b = Not b
+  a `xor` T = Not a
+  (Not T) `xor` b = b
+  a `xor` (Not T) = a
+  a `xor` b       = (a .&. complement b) .|. (complement a .&. b)
 
   shift x _ = x
   rotate x _ = x
