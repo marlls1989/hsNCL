@@ -45,6 +45,7 @@ extra-deps:
     commit: master
   - git: https://github.com/marlls1989/liberty.git
     commit: master
+  - containers-0.5.11.0
 # Override default flag values for local packages and extra-deps
 # flags: {}
 

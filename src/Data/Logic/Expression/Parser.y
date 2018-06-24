@@ -36,7 +36,7 @@ import Data.Yaml
 
 Exp :: { BoolExpr }
 Exp : "(" Exp ")"	{ $2 }
-    | var		{ Var $1 }
+    | var		{ Var $ T.pack $1 }
     | cons		{ if $1 == 0 then Not T else T }
     | "~" Exp		{ complement $2 }
     | Exp "|" Exp	{ $1 .|. $3 }
@@ -50,12 +50,12 @@ lexwrap = (alexMonadScan >>=)
 happyError :: Token -> Alex a
 happyError t = alexError $ "Parser error at token " ++ (show t)
 
-parseBoolExpr :: String -> Either String BoolExpr
-parseBoolExpr s = runAlex s parse
+parseBoolExpr :: T.Text -> Either String BoolExpr
+parseBoolExpr s = runAlex (T.unpack s) parse
 
 instance FromJSON BoolExpr where
   parseJSON = withText "BoolExpr" parseJSON' where
-    parseJSON' t = case parseBoolExpr $ T.unpack t of
+    parseJSON' t = case parseBoolExpr t of
       Right a -> pure a
       Left b -> fail b
 }

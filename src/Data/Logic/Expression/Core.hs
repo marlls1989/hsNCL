@@ -12,19 +12,24 @@ module Data.Logic.Expression.Core
   , CNFExpression (..)
   , VarMap
   , VarSet
+  , VarName
   , Minterm
   , Minterms) where
 
-import Data.Logic.TriState
-import Control.Monad.State
-import Data.List
-import Data.Set (Set)
-import qualified Data.Set as Set
-import Data.Map.Strict (Map)
-import qualified Data.Map.Strict as Map
+import           Control.Monad.State
+import           Data.List
+import           Data.Logic.TriState
+import           Data.Map.Strict     (Map)
+import qualified Data.Map.Strict     as Map
+import           Data.Set            (Set)
+import qualified Data.Set            as Set
+import           Data.Text           (Text)
+import qualified Data.Text           as Text
 
-type VarMap ot = Map String ot
-type VarSet = Set String
+type VarName = Text
+
+type VarMap ot = Map VarName ot
+type VarSet = Set VarName
 
 type Minterm = VarMap Bool
 type Minterms = Set Minterm
@@ -32,7 +37,7 @@ type Minterms = Set Minterm
 class (Bits expr) => LogicExpression expr where
   evalLE :: (Bits b) => expr -> VarMap b -> Maybe b
   variables :: expr -> VarSet
-  defineVar :: String -> expr
+  defineVar :: VarName -> expr
   simplify :: expr -> expr
   simplify = id
 

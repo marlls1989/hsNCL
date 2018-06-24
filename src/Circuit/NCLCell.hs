@@ -1,7 +1,7 @@
+{-# LANGUAGE CPP               #-}
+{-# LANGUAGE DeriveGeneric     #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE CPP #-}
 
 module Circuit.NCLCell
   ( NCLCell(..)
@@ -20,20 +20,22 @@ module Circuit.NCLCell
   , isPinSequential )
 where
 
-import Data.Logic
-import qualified Language.Verilog as Verilog
+import           Data.Logic
+import qualified Language.Verilog    as Verilog
 
-import GHC.Generics
-import Control.Applicative
-import Data.Yaml
-import Data.Tuple
-import Data.List
-import qualified Data.List as List
-import Data.Map (Map)
-import qualified Data.Map as Map
-import Data.Set (Set)
-import qualified Data.Set as Set
-import Data.Monoid
+import           Control.Applicative
+import           Data.List
+import qualified Data.List           as List
+import           Data.Map            (Map)
+import qualified Data.Map            as Map
+import           Data.Monoid
+import           Data.Set            (Set)
+import qualified Data.Set            as Set
+import           Data.Text           (Text)
+import qualified Data.Text           as Text
+import           Data.Tuple
+import           Data.Yaml
+import           GHC.Generics
 
 type NCLCellsMap = Map String NCLCell
 
@@ -50,34 +52,34 @@ data CharTemplate = CharTemplate
 
 data CellAlias = CellAlias
   { charTemplate :: Maybe String
-  , pexModel :: Maybe String
-  , schModel :: Maybe String } deriving (Generic, Eq, Ord)
+  , pexModel     :: Maybe String
+  , schModel     :: Maybe String } deriving (Generic, Eq, Ord)
 
 data NCLLibrary = NCLLibrary {
-  name :: String,
-  authors :: [String],
+  name          :: String,
+  authors       :: [String],
   charTemplates :: Maybe (Map String CharTemplate),
-  cells :: NCLCellsMap } deriving (Generic, Eq, Ord)
+  cells         :: NCLCellsMap } deriving (Generic, Eq, Ord)
 
 data NCLCell = NCLCell
-  { aliases :: Map String CellAlias
+  { aliases    :: Map String CellAlias
   , stateTable :: Maybe (Map String BoolExpr)
-  , inPins :: Set String
-  , outPins :: Map String OutPin} deriving (Generic, Eq, Ord)
+  , inPins     :: Set String
+  , outPins    :: Map String OutPin} deriving (Generic, Eq, Ord)
 
 data OutPin = OutPin
-  { function :: BoolExpr
+  { function  :: BoolExpr
   , vfunction :: Maybe BoolExpr
-  , vclk :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
+  , vclk      :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
 
 cellValidCover :: NCLCell -> Cover
 cellValidCover cell = toCover . simplify . foldr (.&.) T . fmap pinValidCover . Map.toList $ outPins cell
   where
     pinValidCover (name, pin) = let
       expr = function pin
-      onExpr = (toBoolExpr . onCover expr $ inPins cell) .&. defineVar name
-      offExpr = (toBoolExpr . offCover expr $ inPins cell) .&. complement (defineVar name)
-      undefExpr = toBoolExpr . undefCover expr $ inPins cell
+      onExpr = (toBoolExpr . onCover expr . Set.map Text.pack $ inPins cell) .&. (defineVar $ Text.pack name)
+      offExpr = (toBoolExpr . offCover expr . Set.map Text.pack $ inPins cell) .&. (complement . defineVar $ Text.pack name)
+      undefExpr = toBoolExpr . undefCover expr . Set.map Text.pack $ inPins cell
       in onExpr .|. offExpr .|. undefExpr
 
 emptyNCLCell = NCLCell
@@ -103,19 +105,19 @@ outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins'
   [ Verilog.Output Nothing [outPin]
   , Verilog.Input  Nothing inPins'
   , Verilog.Reg    Nothing [(outPin, Nothing)]
-  , Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins]
+  , Verilog.Table  . fmap tableLine . Map.toList . truthTable function $ Set.map Text.pack inPins]
   where
     inPins' = Set.elems inPins
     tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
     tableLine (stimuli, result) =
-      Verilog.TableLine ((showIn . (`Map.lookup` stimuli)) <$> inPins') (Just '?') (showOut result)
+      Verilog.TableLine ((showIn . (`Map.lookup` stimuli) . Text.pack) <$> inPins') (Just '?') (showOut result)
     showOut x = case x of
-      Nothing -> '-'
-      Just True -> '1'
+      Nothing    -> '-'
+      Just True  -> '1'
       Just False -> '0'
     showIn x = case x of
-      Nothing -> '?'
-      Just True -> '1'
+      Nothing    -> '?'
+      Just True  -> '1'
       Just False -> '0'
 
 isPinNCLP, isPinNCL :: OutPin -> Maybe Bool
@@ -168,7 +170,7 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
       outPins' = Map.keysSet outPins
 
       outPinsUDPs :: [String] -> [Verilog.Module]
-      outPinsUDPs = map 
+      outPinsUDPs = map
         (\x -> outPinUDP (name ++ '_':x) x inPins (function (outPins Map.! x)))
 
       cellAliasModules :: [String] -> [Verilog.Module]
@@ -204,4 +206,5 @@ instance ToJSON OutPin where
   toJSON x = object $ stripNulls
              [ "function" .= function x
              , "vfunction" .= vfunction x]
+
 

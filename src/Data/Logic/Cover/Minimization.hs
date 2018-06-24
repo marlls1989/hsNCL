@@ -71,7 +71,9 @@ brutalMinimize = (`evalState` Set.empty) . brutalMinimize' where
 mergeMinterms :: Minterms -> Minterms
 mergeMinterms = Set.fromList . concatMap merge' .
                 groupBy (Set.isSubsetOf `on` Map.keysSet) .
-                sortOn (negate . Map.size) . Set.elems where
+                sortOn (negate . Map.size) .
+                sortOn Map.keysSet .
+                Set.elems where
   merge' [] = []
   merge' (x:xs) = let
     diffs = Map.differenceWith (\a b -> if a == b then Nothing else Just a) x <$> xs
@@ -153,7 +155,7 @@ coverTransitionsPath' src path dst
     (_, new, _) = head $ coverDistances path dst
     (dist, _, _) = head $ coverDistances src new
 
-unatenessIn :: (ToCover cover) => cover -> String -> Unateness
+unatenessIn :: (ToCover cover) => cover -> VarName -> Unateness
 unatenessIn cover var
   | null minterms = NonDependent
   | posUnate && not negUnate = PosUnate

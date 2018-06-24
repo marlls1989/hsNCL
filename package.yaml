@@ -25,54 +25,61 @@ build-tools:
 
 dependencies:
 - base >= 4.7 && < 5
-- containers >= 0.5.10.0
+- containers >= 0.5.11.0
 - mtl
 - array
 - text
 - yaml >= 0.8.25
 - verilog
 - algebraic-graphs >= 0.1.1.1
+- formatting >= 6.3.4
 
 library:
   source-dirs: src
 
+ghc-options:
+  - -O2
+
 executables:
-  genLiberateTemplate:
-    main:                genLiberateTemplate.hs
-    source-dirs:         app
-    ghc-options:
-    - -threaded
-    - -rtsopts
-    - -with-rtsopts=-N
-    dependencies:
-    - hsNCL
-    - yaml
-    - liberty
-    - verilog
-  genVFunctions:
-    main:                genVFunctions.hs
-    source-dirs:         app
-    ghc-options:
-    - -threaded
-    - -rtsopts
-    - -with-rtsopts=-N
-    dependencies:
-    - bytestring
-    - regex-tdfa
-    - hsNCL
-    - yaml
-  genSDDSTables:
-    main:                genSDDSTables.hs
-    source-dirs:         app
-    ghc-options:
-    - -threaded
-    - -rtsopts
-    - -with-rtsopts=-N
-    dependencies:
-    - bytestring
-    - regex-tdfa
-    - hsNCL
-    - yaml
+  # genLiberateTemplate:
+  #   main:                genLiberateTemplate.hs
+  #   source-dirs:         app
+  #   ghc-options:
+  #   - -threaded
+  #   - -rtsopts
+  #   - -with-rtsopts=-N
+  #   - -O2
+  #   dependencies:
+  #   - hsNCL
+  #   - yaml
+  #   - liberty
+  #   - verilog
+  # genVFunctions:
+  #   main:                genVFunctions.hs
+  #   source-dirs:         app
+  #   ghc-options:
+  #   - -threaded
+  #   - -rtsopts
+  #   - -with-rtsopts=-N
+  #   - -O2
+  #   dependencies:
+  #   - bytestring
+  #   - regex-tdfa
+  #   - hsNCL
+  #   - yaml
+  # genSDDSTables:
+  #   main:                genSDDSTables.hs
+  #   source-dirs:         app
+  #   ghc-options:
+  #   - -threaded
+  #   - -rtsopts
+  #   - -with-rtsopts=-N
+  #   - -O2
+  #   dependencies:
+  #   - bytestring
+  #   - regex-tdfa
+  #   - hsNCL
+  #   - yaml
   genAdder:
     main:                genAdder.hs
     source-dirs:         app
@@ -80,6 +87,7 @@ executables:
     - -threaded
     - -rtsopts
     - -with-rtsopts=-N
+    - -O2
     dependencies:
     - bytestring
     - regex-tdfa
@@ -94,5 +102,6 @@ tests:
     - -threaded
     - -rtsopts
     - -with-rtsopts=-N
+    - -O2
     dependencies:
     - hsNCL

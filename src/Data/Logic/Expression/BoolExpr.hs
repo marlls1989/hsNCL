@@ -5,6 +5,7 @@ module Data.Logic.Expression.BoolExpr
   , ToBoolExpr (..)
   ) where
 
+import           Control.Applicative
 import qualified Data.List                     as List
 import           Data.Logic.Cover.Core
 import           Data.Logic.Cover.Minimization
@@ -14,10 +15,11 @@ import           Data.Map.Strict               (Map)
 import qualified Data.Map.Strict               as Map
 import           Data.Set                      (Set)
 import qualified Data.Set                      as Set
+import           Data.Text                     (Text)
+import qualified Data.Text                     as Text
 import           Data.Yaml
 import qualified Language.Verilog              as Verilog
-
-import           Control.Applicative
+import           Text.Printf
 
 #if MIN_VERSION_containers(0,5,11)
 cartesianProduct = Set.cartesianProduct
@@ -35,21 +37,22 @@ checkAbsurd s = let
   in any (\(Not x) -> Set.member x p) n
 
 
-fixBoolExpr e@(And v s)
+fixBoolExpr (And s)
   | Set.size s == 1 = fixBoolExpr $ Set.elemAt 0 s
-  | otherwise = foldr (.&.) T $ Set.map fixBoolExpr s
-fixBoolExpr e@(Or v s)
+  | otherwise = And $ Set.map fixBoolExpr s
+fixBoolExpr (Or s)
   | Set.size s == 1 = fixBoolExpr $ Set.elemAt 0 s
-  | otherwise = foldr (.|.) (Not T) $ Set.map fixBoolExpr s
+  | otherwise = Or $ Set.map fixBoolExpr s
 fixBoolExpr (Not (Not e)) = fixBoolExpr e
 fixBoolExpr (Not e) = Not $ fixBoolExpr e
 fixBoolExpr e = e
 
-data BoolExpr = Var String
+data BoolExpr = Var VarName
               | T
               | Not BoolExpr
-              | And VarSet (Set BoolExpr)
-              | Or  VarSet (Set BoolExpr) deriving (Eq, Ord)
+              | And (Set BoolExpr)
+              | Or  (Set BoolExpr)
+              deriving (Eq, Ord)
 
 class ToBoolExpr a where
   toBoolExpr :: a -> BoolExpr
@@ -63,53 +66,62 @@ instance Bits BoolExpr where
   T .&. b        = b
   a .&. T        = a
 
-  And va a .&. And vb b
+  And a .&. And b
     | checkAbsurd s = Not T
-    | otherwise = And (Set.union va vb) s where
+    | otherwise = And s where
         s = Set.union a b
 
-  And va a .&. b@(Not e)
+  And a .&. b@(Not e)
     | Set.member e a = Not T
-    | otherwise      = And (Set.union va $ variables b) (Set.insert b a)
-  And va a  .&. b        = And (Set.union va $ variables b) (Set.insert b a)
+    | otherwise      = And (Set.insert b a)
+  And a  .&. b       = And (Set.insert b a)
 
-  a@(Not e) .&. And vb b
+  a@(Not e) .&. And b
     | Set.member e b = Not T
-    | otherwise = And (Set.union vb $ variables a) (Set.insert a b)
+    | otherwise = And (Set.insert a b)
 
-  a .&. And vb b = And (Set.union vb $ variables a) (Set.insert a b)
+  a .&. And b = And (Set.insert a b)
 
   a@(Not e) .&. b
-    | a == b = Not T
-    | otherwise = And (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+    | b == e = Not T
+    | otherwise = And $ Set.fromList [a, b]
 
   a .&. b@(Not e)
     | a == e = Not T
-    | otherwise = And (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+    | otherwise = And  (Set.fromList [a, b])
 
-  a .&. b = And (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+  a .&. b = And (Set.fromList [a, b])
 
   (Not T) .|. b = b
   a .|. (Not T) = a
   T .|. b = T
   a .|. T = T
 
-  Or va a .|. Or vb b
+  Or a .|. Or b
     | checkAbsurd s = T
-    | otherwise = Or (Set.union va vb) s where
+    | otherwise = Or s where
         s = Set.union a b
 
-  Or va a .|. b@(Not e)
+  Or a .|. b@(Not e)
     | Set.member e a = T
-    | otherwise = Or (Set.union va $ variables b) (Set.insert b a)
-  Or va a .|. b = Or (Set.union va $ variables b) (Set.insert b a)
+    | otherwise = Or (Set.insert b a)
+  Or a .|. b = Or (Set.insert b a)
 
-  a@(Not e) .|. Or vb b
+  a@(Not e) .|. Or b
     | Set.member e b = T
-    | otherwise = Or (Set.union vb $ variables a) (Set.insert a b)
+    | otherwise = Or (Set.insert a b)
 
-  a .|. Or vb b = Or (Set.union vb $ variables a) (Set.insert a b)
-  a .|. b = Or (Set.unions $ variables <$> [a, b]) (Set.fromList [a, b])
+  a .|. Or b = Or (Set.insert a b)
+
+  a@(Not e) .|. b
+    | b == e = T
+    | otherwise = Or (Set.fromList [a, b])
+
+  a .|. b@(Not e)
+    | a == e = T
+    | otherwise = Or (Set.fromList [a, b])
+
+  a .|. b = Or (Set.fromList [a, b])
 
   T `xor` b = Not b
   a `xor` T = Not a
@@ -131,18 +143,19 @@ instance Bits BoolExpr where
 
 instance LogicExpression BoolExpr where
   evalLE e map = eval' e where
-    eval' T          = trueB
-    eval' (Var v)    = map Map.!? v
-    eval' (Not a)    = complement $ eval' a
-    eval' (And _ xs) = foldr (\x y-> y .&. eval' x) trueB xs
-    eval' (Or _ xs)  = foldr (\x y -> y .|. eval' x) falseB xs
+    eval' T         = trueB
+    eval' (Var v)   = map Map.!? v
+    eval' (Not a)   = complement $! eval' a
+    eval' (And  xs) = Set.foldl' (\x -> (x .&.) . eval') trueB xs
+    eval' (Or  xs)  = Set.foldl' (\x -> (x .|.) . eval') falseB xs
 
   defineVar = Var
 
-  variables (Var s)   = Set.singleton s
-  variables (Not e)   = variables e
-  variables (And v _) = v
-  variables (Or v _)  = v
+  variables (Var s) = Set.singleton s
+  variables (Not e) = variables e
+  variables (And e) = foldMap variables e
+  variables (Or e)  = foldMap variables e
+  variables _       = Set.empty
   simplify = minimizeCover
 
 instance ToCover BoolExpr where
@@ -152,8 +165,8 @@ instance ToCover BoolExpr where
       Not T -> Set.empty
       Var v -> Set.singleton $ Map.singleton v True
       Not (Var v) -> Set.singleton $ Map.singleton v False
-      Or _ s -> Set.unions $ cubes <$> Set.toList s
-      And _ s -> Set.singleton . Map.unions $ minterms' <$> Set.toList s where
+      Or s -> Set.unions $ cubes <$> Set.toList s
+      And s -> Set.singleton . Map.unions $ minterms' <$> Set.toList s where
         minterms' (Var v)       = Map.singleton v True
         minterms' (Not (Var v)) = Map.singleton v False
   fromCover = foldr (.|.) (Not T) . Set.map and' . getMinterms where
@@ -174,55 +187,55 @@ instance ToBoolExpr Minterms where
 
 instance NNFExpression BoolExpr where
   toNNF = fixBoolExpr . toNNF' where
-    toNNF' (Not (Not e))    = toNNF' e
-    toNNF' (And vb e)       = And vb $ Set.map toNNF' e
-    toNNF' (Not (And vb e)) = toNNF' $ foldr (.|.) (Not T) $ Set.map complement e
-    toNNF' (Or vb e)        = Or vb $ Set.map toNNF' e
-    toNNF' (Not (Or _ e))  = toNNF' $ foldr (.&.) T $ Set.map complement e
-    toNNF' e = e
+    toNNF' (Not (Not e)) = toNNF' e
+    toNNF' (And e)       = And $! Set.map toNNF' e
+    toNNF' (Not (And e)) = toNNF' $! foldr (.|.) (Not T) $ Set.map complement e
+    toNNF' (Or e)        = Or $! Set.map toNNF' e
+    toNNF' (Not (Or e))  = toNNF' $! Set.foldl' (.&.) T $ Set.map complement e
+    toNNF' e             = e
 
 instance DNFExpression BoolExpr where
   toDNF = fixBoolExpr . toDNF' . toNNF where
-    toDNF' (Or _ es) = foldr (.|.) (Not T) $ Set.map toDNF' es
-    toDNF' (And _ es) = foldr (.|.) (Not T) . foldr dist (Set.singleton T) $ Set.map (orSet . toDNF') es
+    toDNF' (Or es) = Set.foldl' (.|.) (Not T) $ Set.map toDNF' es
+    toDNF' (And es) = Set.foldl' (.|.) (Not T) . Set.foldl' dist (Set.singleton T) $ Set.map (orSet . toDNF') es
     toDNF' e = e
-    orSet (Or _ es) = es
-    orSet e         = Set.singleton e
-    dist x y = Set.map (uncurry (.&.)) $ cartesianProduct x y
+    orSet (Or es) = es
+    orSet e       = Set.singleton e
+    dist x = Set.map (uncurry (.&.)) . cartesianProduct x
 
 instance CNFExpression BoolExpr where
   toCNF = fixBoolExpr . toCNF' . toNNF where
-    toCNF' (And _ es) = foldr (.&.) T $ Set.map toCNF' es
-    toCNF' (Or _ es) = foldr (.&.) T . foldr dist (Set.singleton (Not T)) $ Set.map (andSet . toCNF') es
+    toCNF' (And es) = Set.foldl' (.&.) T $ Set.map toCNF' es
+    toCNF' (Or es) = Set.foldl' (.&.) T . Set.foldl' dist (Set.singleton (Not T)) $ Set.map (andSet . toCNF') es
     toCNF' e = e
-    andSet (And _ es) = es
-    andSet e          = Set.singleton e
-    dist x y = Set.map (uncurry (.|.)) $ cartesianProduct x y
+    andSet (And es) = es
+    andSet e        = Set.singleton e
+    dist x = Set.map (uncurry (.|.)) . cartesianProduct x
 
 instance Verilog.ToVerilogExpression BoolExpr where
   toVerilogExpression = show' where
-    show' e@T         = show0 e
-    show' e@(Var _)   = show0 e
-    show' e@(Not _)   = show1 e
-    show' e@(And _ _) = show2 e
-    show' e@(Or _ _)  = show3 e
+    show' e@T       = show0 e
+    show' e@(Var _) = show0 e
+    show' e@(Not _) = show1 e
+    show' e@(And _) = show2 e
+    show' e@(Or _)  = show3 e
 
     show0 T       = Verilog.ConstBool True
-    show0 (Var a) = Verilog.Ident a
+    show0 (Var a) = Verilog.Ident $ Text.unpack a
     show0 e       = show' e
 
     show1 (Not T) = Verilog.ConstBool False
     show1 (Not a) = Verilog.UniOp Verilog.Not $ show1 a
     show1 e       = show0 e
 
-    show2 (And _ es) = let
+    show2 (And es) = let
       and' a b = case b of
         (Verilog.ConstBool True) -> a
         e                        -> Verilog.BinOp Verilog.And e a
       in foldr and' (Verilog.ConstBool True) $ show2 <$> Set.elems es
     show2 e = show1 e
 
-    show3 (Or _ es) = let
+    show3 (Or es) = let
       or' a b = case b of
         (Verilog.ConstBool False) -> a
         e                         -> Verilog.BinOp Verilog.Or e a
@@ -258,25 +271,25 @@ instance ToBoolExpr Verilog.Expr where
 
 instance Show BoolExpr where
   show = show' where
-    show' e@T         = show0 e
-    show' e@(Var _)   = show0 e
-    show' e@(Not _)   = show1 e
-    show' e@(And _ _) = show2 e
-    show' e@(Or _ _)  = show3 e
+    show' e@T       = show0 e
+    show' e@(Var _) = show0 e
+    show' e@(Not _) = show1 e
+    show' e@(And _) = show2 e
+    show' e@(Or _)  = show3 e
 
     show0 T       = "1"
-    show0 (Var a) = a
-    show0 e       = "(" ++ show' e ++ ")"
+    show0 (Var a) = Text.unpack a
+    show0 e       = printf "(%s)" $ show' e
 
     show1 (Not T) = "0"
     show1 (Not a) = '!' : show1 a
     show1 e       = show0 e
 
-    show2 (And _ es) = List.intercalate "*" $ Set.toList $ Set.map show2 es
-    show2 e          = show1 e
+    show2 (And es) = List.intercalate "*" $ Set.elems $ Set.map show2 es
+    show2 e        = show1 e
 
-    show3 (Or _ es) = List.intercalate "+" $ Set.toList $ Set.map show3 es
-    show3 e         = show2 e
+    show3 (Or es) = List.intercalate "+" $ Set.elems $ Set.map show3 es
+    show3 e       = show2 e
 
 instance ToJSON BoolExpr where
   toJSON = toJSON . show

@@ -6,7 +6,6 @@
      alexMonadScan,
      Token(..)) where
 
-
 }
 
 %wrapper "monad"
