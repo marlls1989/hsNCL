@@ -66,12 +66,12 @@ genLibertyOutPin :: VarSet -> (String, OutPin) -> Liberty
 genLibertyOutPin inpins (name, pin) = let
   expr
     | isJust (vfunction pin) = fromJust $ vfunction pin
-    | otherwise = function pin
+    | otherwise = toBoolExpr $ minOnCover (function pin) inpins
   in
     Liberty.Group "pin" [Liberty.StrVal name]
     [Liberty.Atrib "direction" $ Liberty.StrVal "output",
       Liberty.Atrib "function" . Liberty.StrVal $ "\""++
-      (show .toBoolExpr $ minOnCover expr inpins) ++"\""]
+      (show expr) ++"\""]
 
 genLibertyInPin :: String -> Liberty
 genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]

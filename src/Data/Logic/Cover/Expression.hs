@@ -30,8 +30,8 @@ minOffCover expr = minimiseCover . offCover expr
 {-# INLINE minOffCover #-}
 
 undefCover, minUndefCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
-undefCover exp vars = toCover $ nor onExpr offExpr  where
-  nor a b = complement $ a .|. b
+undefCover exp vars = toCover $ nor onExpr offExpr where
+  nor a b = complement (a .|. b)
   onExpr = toBoolExpr (onCover exp vars)
   offExpr = toBoolExpr (offCover exp vars)
 minUndefCover expr = minimizeCover . undefCover expr

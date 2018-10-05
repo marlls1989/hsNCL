@@ -94,9 +94,9 @@ emptyNCLLibrary = NCLLibrary {
 
 truthTable :: BoolExpr -> VarSet -> Map Minterm TriStateLogic
 truthTable exp vars = Map.fromList $ concat
-  [ [(x, Just True)  | x <- Set.toList . getMinterms $ minOnCover    exp vars]
-  , [(x, Just False) | x <- Set.toList . getMinterms $ minOffCover   exp vars]
-  , [(x, Nothing)    | x <- Set.toList . getMinterms $ minUndefCover exp vars]]
+  [ [(x, Just True)  | x <- Set.toList . getMinterms $ onCover    exp vars]
+  , [(x, Just False) | x <- Set.toList . getMinterms $ offCover   exp vars]
+  , [(x, Nothing)    | x <- Set.toList . getMinterms $ undefCover exp vars]]
 
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
 outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins')
