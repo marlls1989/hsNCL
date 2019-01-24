@@ -8,32 +8,31 @@ module Data.Logic.Cover.Expression
   , minUndefCover
   ) where
 
-import Data.Logic.Cover.Core
-import Data.Logic.Cover.Minimization
-import Data.Logic.Expression.BoolExpr
+import           Data.Logic.Cover.Core
+import           Data.Logic.Cover.Minimization
+import           Data.Logic.Expression.BoolExpr
 
-import Data.Set (Set)
-import qualified Data.Set as Set
+import           Data.Set                       (Set)
+import qualified Data.Set                       as Set
 
-import Data.Map.Strict (Map)
-import qualified Data.Map.Strict as Map
+import           Data.Map.Strict                (Map)
+import qualified Data.Map.Strict                as Map
 
 onCover, minOnCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
-onCover exp vars = Cover vars minterms where
-  minterms = Set.filter ((`Set.isSubsetOf` vars) . Map.keysSet) . getMinterms $ toCover exp
+onCover exp vars = Cover vars . Set.fromList . map fst $
+  filter (\(_, x) -> x == Just True) [(x, evalLE exp x) | x <- stimuli vars]
 minOnCover expr = minimiseCover . onCover expr
 {-# INLINE minOnCover #-}
 
 offCover, minOffCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
-offCover exp = onCover $ complement exp
+offCover exp vars = Cover vars . Set.fromList . map fst $
+  filter (\(_, x) -> x == Just False) [(x, evalLE exp x) | x <- stimuli vars]
 minOffCover expr = minimiseCover . offCover expr
 {-# INLINE minOffCover #-}
 
 undefCover, minUndefCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
-undefCover exp vars = Cover vars minterms where
-  Cover _ active = mergeCovers (onCover exp vars) (offCover exp vars)
-  stimuli' = Set.fromList $ stimuli vars
-  minterms = Set.filter (\x -> not $ any (`Map.isSubmapOf` x) active) stimuli'
+undefCover exp vars = Cover vars . Set.fromList . map fst $
+  filter (\(_, x) -> x == Nothing) [(x, evalLE exp x) | x <- stimuli vars]
 minUndefCover expr = minimizeCover . undefCover expr
 {-# INLINE minUndefCover #-}
 

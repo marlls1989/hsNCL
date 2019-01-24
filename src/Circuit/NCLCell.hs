@@ -108,7 +108,7 @@ outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins'
     inPins' = Set.elems inPins
     tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
     tableLine (stimuli, result) =
-      Verilog.TableLine ((showIn . (`Map.lookup` stimuli)) <$> inPins') (Just '?') (showOut result)
+      Verilog.TableLine (showIn . (`Map.lookup` stimuli) <$> inPins') (Just '?') (showOut result)
     showOut x = case x of
       Nothing -> '-'
       Just True -> '1'
