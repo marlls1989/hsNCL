@@ -6,6 +6,7 @@ module Data.Logic.Expression.Core
   , isContradiction
   , stimuli
   , values
+  , powerSet
   , LogicExpression (..)
   , NNFExpression (..)
   , DNFExpression (..)

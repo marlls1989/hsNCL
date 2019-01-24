@@ -143,6 +143,7 @@ instance LogicExpression BoolExpr where
   variables (Not e)   = variables e
   variables (And v _) = v
   variables (Or v _)  = v
+  variables T         = Set.empty
   simplify = minimizeCover
 
 instance ToCover BoolExpr where

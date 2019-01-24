@@ -30,10 +30,10 @@ minOffCover expr = minimiseCover . offCover expr
 {-# INLINE minOffCover #-}
 
 undefCover, minUndefCover :: (LogicExpression expr, ToCover expr) => expr -> VarSet -> Cover
-undefCover exp vars = toCover $ nor onExpr offExpr where
-  nor a b = complement (a .|. b)
-  onExpr = toBoolExpr (onCover exp vars)
-  offExpr = toBoolExpr (offCover exp vars)
+undefCover exp vars = Cover vars minterms where
+  Cover _ active = mergeCovers (onCover exp vars) (offCover exp vars)
+  stimuli' = Set.fromList $ stimuli vars
+  minterms = Set.filter (\x -> not $ any (`Map.isSubmapOf` x) active) stimuli'
 minUndefCover expr = minimizeCover . undefCover expr
 {-# INLINE minUndefCover #-}
 
