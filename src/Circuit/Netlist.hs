@@ -59,5 +59,5 @@ isNodeEndPoint :: CircuitNode -> Bool
 isNodeEndPoint node = case node of
   InPort{}  -> True
   OutPort{} -> True
-  CellPin{} -> isPinSequential $ outPin node
+  CellPin{} -> False
   UnmapedFunction{} -> False

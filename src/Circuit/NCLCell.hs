@@ -10,14 +10,14 @@ module Circuit.NCLCell
   , CellAlias(..)
   , NCLCellsMap
   , OutPin(..)
+  , Latch(..)
   , emptyNCLCell
   , emptyNCLLibrary
   , cellValidCover
   , isPinNCL
   , isPinNCLP
   , isPinNegativeMonotone
-  , isPinPositiveMonotone
-  , isPinSequential )
+  , isPinPositiveMonotone )
 where
 
 import Data.Logic
@@ -63,12 +63,19 @@ data NCLCell = NCLCell
   { aliases :: Map String CellAlias
   , stateTable :: Maybe (Map String BoolExpr)
   , inPins :: Set String
-  , outPins :: Map String OutPin} deriving (Generic, Eq, Ord)
+  , vclkPins :: Maybe (Set String)
+  , outPins :: Map String OutPin
+  , latches :: Maybe (Map String Latch)} deriving (Generic, Eq, Ord)
 
 data OutPin = OutPin
   { function :: BoolExpr
-  , vfunction :: Maybe BoolExpr
-  , vclk :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
+  , vfunction :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
+
+data Latch = Latch
+  { vclk :: BoolExpr
+  , lfunction :: BoolExpr
+  , reset :: Maybe BoolExpr
+  , preset :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
 
 cellValidCover :: NCLCell -> Cover
 cellValidCover cell = toCover . simplify . foldr (.&.) T . fmap pinValidCover . Map.toList $ outPins cell
@@ -84,6 +91,8 @@ emptyNCLCell = NCLCell
   { aliases = Map.empty
   , inPins = Set.empty
   , outPins = Map.empty
+  , vclkPins = Nothing
+  , latches = Nothing
   , stateTable = Nothing }
 
 emptyNCLLibrary = NCLLibrary {
@@ -143,8 +152,6 @@ isPinNegativeMonotone OutPin{vfunction = Nothing, function = function} = isNegat
 isPinPositiveMonotone OutPin{vfunction = (Just vfunction)} = isPositiveMonotone vfunction
 isPinPositiveMonotone OutPin{vfunction = Nothing, function = function} = isPositiveMonotone function
 
-isPinSequential :: OutPin -> Bool
-isPinSequential = isJust . vclk
 
 cellAliasModule :: String -> Set String -> Set String -> [(String, String)] -> Verilog.Module
 cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') ([
@@ -163,17 +170,19 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
     (name,
       NCLCell{aliases=aliases,
               inPins=inPins,
-              outPins=outPins}) = outPinsUDPs (Map.keys outPins) ++ cellAliasModules (Map.keys aliases)
+              outPins=outPins,
+              vclkPins=vclkPins}) = outPinsUDPs (Map.keys outPins) ++ cellAliasModules (Map.keys aliases)
     where
       outPins' = Map.keysSet outPins
+      inPins' = Set.union inPins (fromMaybe Set.empty vclkPins)
 
       outPinsUDPs :: [String] -> [Verilog.Module]
       outPinsUDPs = map 
-        (\x -> outPinUDP (name ++ '_':x) x inPins (function (outPins Map.! x)))
+        (\x -> outPinUDP (name ++ '_':x) x inPins' (function (outPins Map.! x)))
 
       cellAliasModules :: [String] -> [Verilog.Module]
       cellAliasModules = map
-        (\x -> cellAliasModule x outPins' inPins [(name ++ '_':p, p) | p <- Map.keys outPins])
+        (\x -> cellAliasModule x outPins' inPins' [(name ++ '_':p, p) | p <- Map.keys outPins])
 
 stripNulls = filter (\(_,v) -> v /= Null)
 
@@ -190,6 +199,14 @@ instance ToJSON NCLCell
 
 instance ToJSON CharTemplate
 instance FromJSON CharTemplate
+
+instance FromJSON Latch
+instance ToJSON Latch where
+  toJSON x = object $ stripNulls
+    [ "vclk" .= vclk x
+    , "lfunction" .= lfunction x
+    , "reset" .= reset x
+    , "preset" .= preset x]
 
 instance FromJSON NCLLibrary
 instance ToJSON NCLLibrary where

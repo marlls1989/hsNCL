@@ -28,7 +28,7 @@ main = do
       writeFile (name lib ++ ".template.lib") $ genLibertyTemplate lib
       writeFile (name lib ++ "_cells.tcl") $ genCellsTemplate lib
       writeFile (name lib ++ "_arcs.tcl") $ genArcsTemplate lib
-      writeFile (name lib ++ ".v") $ generateLibVerilog lib
+      writeFile (name lib ++ ".template.v") $ generateLibVerilog lib
 
 
 header :: String -> [String] -> String
@@ -60,7 +60,12 @@ genLibertyTemplate lib = show . Liberty.Group "library" [Liberty.StrVal $ name l
 genLibertyCell :: (String, NCLCell) -> [Liberty]
 genLibertyCell (_, cell) = map (\name -> Liberty.Group "cell" [Liberty.StrVal name] $
                                          (genLibertyOutPin (inPins cell) <$> Map.toList (outPins cell)) ++
-                                         (genLibertyInPin <$> Set.elems (inPins cell))) . Map.keys $ aliases cell
+                                         (genLibertyInPin <$> Set.elems (inPins cell)) ++
+                                         (if isJust (vclkPins cell) then
+                                             genLibertyVClkPin <$> Set.elems (fromJust $ vclkPins cell) else []) ++
+                                         (if isJust (latches cell) then
+                                             genLibertyLatch <$> Map.toList (fromJust $ latches cell) else [])
+                               ) . Map.keys $ aliases cell
 
 genLibertyOutPin :: VarSet -> (String, OutPin) -> Liberty
 genLibertyOutPin inpins (name, pin) = let
@@ -76,6 +81,18 @@ genLibertyOutPin inpins (name, pin) = let
 genLibertyInPin :: String -> Liberty
 genLibertyInPin name = Liberty.Group "pin" [Liberty.StrVal name]
                        [Liberty.Atrib "direction" $ Liberty.StrVal "input"]
+
+genLibertyVClkPin :: String -> Liberty
+genLibertyVClkPin name = Liberty.Group "pin" [Liberty.StrVal name]
+                         [Liberty.Atrib "direction" $ Liberty.StrVal "input",
+                           Liberty.Atrib "clock" $ Liberty.StrVal "true"]
+
+genLibertyLatch :: (String, Latch) -> Liberty
+genLibertyLatch (name, val) = Liberty.Group "latch" [Liberty.StrVal name, Liberty.StrVal (name ++ "N")]
+                                ([Liberty.Atrib "enable" . Liberty.StrVal . show $ vclk val,
+                                 Liberty.Atrib "data_in" . Liberty.StrVal . show $ lfunction val] ++
+                                 (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . show . fromJust $ reset val] else []) ++
+                                 (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . show . fromJust $ preset val] else []))
 
 genCellsTemplate :: NCLLibrary -> String
 genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates}
@@ -97,7 +114,12 @@ genCharTemplate (name, CharTemplate{slew=slew, load=load}) =
   "define_template -type power \\\n" ++
   "\t-index_1 {" ++ unwords (show <$> slew) ++ "} \\\n" ++
   "\t-index_2 {" ++ unwords (show <$> load) ++ "} \\\n" ++
-  "\tpower_template_" ++ name ++ "\n"
+  "\tpower_template_" ++ name ++
+  "\n\n" ++
+  "define_template -type constraint \\\n" ++
+  "\t-index_1 {" ++ unwords (show <$> slew) ++ "} \\\n" ++
+  "\t-index_2 {" ++ unwords (show <$> load) ++ "} \\\n" ++
+  "\tconstraint_template_" ++ name ++ "\n"
 
 genCellArcs :: NCLCell -> [String]
 genCellArcs cell = genTransitionArcs cell ++
@@ -105,23 +127,30 @@ genCellArcs cell = genTransitionArcs cell ++
                    genLeakage cell
 
 genCellDefinition :: NCLCell -> [String]
-genCellDefinition cell@NCLCell{aliases=aliases, inPins=inPins, outPins=outPins} =
-  genCellAlias inPins outPins <$> Map.toList aliases
+genCellDefinition cell@NCLCell{aliases=aliases, inPins=inPins, outPins=outPins, latches=latches} =
+  genCellAlias inPins outPins latches <$> Map.toList aliases
 
-genCellAlias :: Set String -> Map String OutPin -> (String, CellAlias)
+genCellAlias :: Set String -> Map String OutPin -> Maybe (Map String Latch) -> (String, CellAlias)
              -> String
-genCellAlias inPins outPins (name, CellAlias{charTemplate=(Just charTemplate)}) = let
+genCellAlias inPins outPins latches (name, CellAlias{charTemplate=(Just charTemplate)}) = let
+  apins = case latches of
+    Just m -> concatMap (\(_, l) -> (if isJust (preset l) then Set.elems . variables $ fromJust (preset l) else []) ++
+                                    (if isJust (reset l)  then Set.elems . variables $ fromJust (reset l)  else [])) $ Map.toList m
+    Nothing -> []
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
-  inPins' = unwords $ Set.elems inPins
+  inPins' = unwords $ (Set.elems inPins \\ apins)
   outPins' = unwords $ Map.keys outPins
   in "define_cell \\\n" ++
       "\t-input {" ++ inPins' ++ "} \\\n" ++
       "\t-output {" ++ outPins' ++ "} \\\n" ++
 --    "\t-user_arcs_only \\\n" ++
---    "\t-async {" ++ pins ++ "} \\\n" ++
+      (case apins of
+        [] -> ""
+        xs -> "\t-async {" ++ (unwords xs) ++ "} \\\n") ++
       "\t-pinlist {" ++ pins ++ "} \\\n" ++
       "\t-delay delay_template_" ++ charTemplate ++ " \\\n" ++
       "\t-power power_template_" ++ charTemplate ++ " \\\n" ++
+      "\t-constrain constraint_template_" ++ charTemplate ++ " \\\n" ++
       "\t" ++ name ++ "\n"
 
 genVector :: [String] -> [String] -> Minterm -> String
