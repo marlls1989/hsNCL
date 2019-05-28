@@ -17,7 +17,8 @@ module Circuit.NCLCell
   , isPinNCL
   , isPinNCLP
   , isPinNegativeMonotone
-  , isPinPositiveMonotone )
+  , isPinPositiveMonotone
+  , cellAsyncPins)
 where
 
 import Data.Logic
@@ -76,6 +77,16 @@ data Latch = Latch
   , lfunction :: BoolExpr
   , reset :: Maybe BoolExpr
   , preset :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
+
+cellAsyncPins :: NCLCell -> VarSet
+cellAsyncPins cell@NCLCell{latches=latches}
+  | isNothing latches = Set.empty
+  | isJust latches = Set.fromList . concatMap (\(_, l) -> (pins reset l) ++ (pins preset l)) . Map.toList $ fromJust latches
+  where
+    pins f l
+      | isNothing (f l) = []
+      | isJust (f l) = Set.elems . variables $ fromJust (f l)
+      
 
 cellValidCover :: NCLCell -> Cover
 cellValidCover cell = toCover . simplify . foldr (.&.) T . fmap pinValidCover . Map.toList $ outPins cell

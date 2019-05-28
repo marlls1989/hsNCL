@@ -224,6 +224,9 @@ genStaticPrevector cell target = genPrevector (Set.elems inPins') path where
 genRiseTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genRiseTransition cell trans outPin inPin =
   ["define_arc \\\n" ++
+   (if inPin `Set.member` asyncPins then
+       "\t-type async \\\n"
+     else "\t-type combinational \\\n") ++
    --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
    --"\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
@@ -234,6 +237,7 @@ genRiseTransition cell trans outPin inPin =
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
   | (n ,m) <- trans']
   where
+    asyncPins = cellAsyncPins cell
     expr = outPins' Map.! outPin
     inPins' = Set.elems $ inPins cell
     outPins' = outPins cell
