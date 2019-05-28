@@ -254,6 +254,9 @@ genFallTransition cell trans outPin inPin =
   ["define_arc \\\n" ++
    --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
    --"\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
+   (if inPin `Set.member` asyncPins then
+       "\t-type async \\\n"
+     else "\t-type combinational \\\n") ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    "\t-when \"" ++ when' n ++ "\" \\\n" ++
@@ -262,6 +265,7 @@ genFallTransition cell trans outPin inPin =
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
   | (n ,m) <- trans']
   where
+    asyncPins = cellAsyncPins cell
     expr = outPins cell Map.! outPin
     inPins' = Set.elems $ inPins cell
     outPins' = Map.keys $ outPins cell
