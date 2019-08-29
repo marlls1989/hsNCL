@@ -42,9 +42,9 @@ packages:
 # (e.g., acme-missiles-0.3)
 extra-deps:
   - git: https://github.com/marlls1989/verilog.git
-    commit: master
+    commit: 1bd8de6c1b1c5600dd2c1f72d3295aa79da58e63
   - git: https://github.com/marlls1989/liberty.git
-    commit: master
+    commit: 4ec813b7656a82efcdbda8c76af0dc3887e08ba3
 # Override default flag values for local packages and extra-deps
 # flags: {}
 

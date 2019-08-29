@@ -227,8 +227,8 @@ genRiseTransition cell trans outPin inPin =
    (if inPin `Set.member` asyncPins then
        "\t-type async \\\n"
      else "\t-type combinational \\\n") ++
-   --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   --"\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
+   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    "\t-when \"" ++ when' n ++ "\" \\\n" ++
@@ -238,7 +238,7 @@ genRiseTransition cell trans outPin inPin =
   | (n ,m) <- trans']
   where
     asyncPins = cellAsyncPins cell
-    expr = outPins' Map.! outPin
+    expr = function $ outPins' Map.! outPin
     inPins' = Set.elems $ inPins cell
     outPins' = outPins cell
     cellsNames = Map.keys $ aliases cell
@@ -252,8 +252,8 @@ genRiseTransition cell trans outPin inPin =
 genFallTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genFallTransition cell trans outPin inPin =
   ["define_arc \\\n" ++
-   --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   --"\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
+   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   "\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
    (if inPin `Set.member` asyncPins then
        "\t-type async \\\n"
      else "\t-type combinational \\\n") ++
@@ -266,7 +266,7 @@ genFallTransition cell trans outPin inPin =
   | (n ,m) <- trans']
   where
     asyncPins = cellAsyncPins cell
-    expr = outPins cell Map.! outPin
+    expr = function $ outPins cell Map.! outPin
     inPins' = Set.elems $ inPins cell
     outPins' = Map.keys $ outPins cell
     cellsNames = Map.keys $ aliases cell
@@ -289,8 +289,8 @@ genStaticArcs cell = concatMap (genStaticArc cell trans) $ inPins cell where
 genStaticArc :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> [String]
 genStaticArc cell trans inPin =
     ["define_arc -type hidden \\\n" ++
-     --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-     --"\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
+     "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+     "\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
      "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
      "\t-vector {" ++ genVector' m ++ "} \\\n" ++
      "\t-when \"" ++ hiddenWhen m ++ "\" \\\n" ++
