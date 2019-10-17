@@ -138,7 +138,7 @@ genCellAlias inPins outPins latches (name, CellAlias{charTemplate=(Just charTemp
                                     (if isJust (reset l)  then Set.elems . variables $ fromJust (reset l)  else [])) $ Map.toList m
     Nothing -> []
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
-  inPins' = unwords $ (Set.elems inPins \\ apins)
+  inPins' = unwords (Set.elems inPins \\ apins)
   outPins' = unwords $ Map.keys outPins
   in "define_cell \\\n" ++
       "\t-input {" ++ inPins' ++ "} \\\n" ++
