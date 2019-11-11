@@ -88,11 +88,11 @@ genLibertyVClkPin name = Liberty.Group "pin" [Liberty.StrVal name]
                            Liberty.Atrib "clock" $ Liberty.StrVal "true"]
 
 genLibertyLatch :: (String, Latch) -> Liberty
-genLibertyLatch (name, val) = Liberty.Group "latch" [Liberty.StrVal name, Liberty.StrVal (name ++ "N")]
-                                ([Liberty.Atrib "enable" . Liberty.StrVal . show $ vclk val,
-                                 Liberty.Atrib "data_in" . Liberty.StrVal . show $ lfunction val] ++
-                                 (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . show . fromJust $ reset val] else []) ++
-                                 (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . show . fromJust $ preset val] else []))
+genLibertyLatch (name, val) = Liberty.Group "latch" [Liberty.StrVal name, Liberty.StrVal (name ++ "N")] $
+                              (if isJust (vclk val) then [Liberty.Atrib "enable" . Liberty.StrVal . show . fromJust $ vclk val] else []) ++
+                              (if isJust (lfunction val) then [Liberty.Atrib "data_in" . Liberty.StrVal . show . fromJust $ lfunction val] else []) ++
+                              (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . show . fromJust $ reset val] else []) ++
+                              (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . show . fromJust $ preset val] else [])
 
 genCellsTemplate :: NCLLibrary -> String
 genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates}
@@ -134,14 +134,14 @@ genCellAlias :: Set String -> Map String OutPin -> Maybe (Map String Latch) -> (
              -> String
 genCellAlias inPins outPins latches (name, CellAlias{charTemplate=(Just charTemplate)}) = let
   apins = case latches of
-    Just m -> concatMap (\(_, l) -> (if isJust (preset l) then Set.elems . variables $ fromJust (preset l) else []) ++
-                                    (if isJust (reset l)  then Set.elems . variables $ fromJust (reset l)  else [])) $ Map.toList m
+    Just m -> sort . nub . concatMap (\(_, l) -> (maybe [] (Set.elems . variables) $ preset l) ++
+                                       (maybe [] (Set.elems . variables) $ reset l)) $ Map.toList m
     Nothing -> []
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
-  inPins' = unwords (Set.elems inPins \\ apins)
+  inPins' = Set.elems inPins \\ apins
   outPins' = unwords $ Map.keys outPins
   in "define_cell \\\n" ++
-      "\t-input {" ++ inPins' ++ "} \\\n" ++
+      (if null inPins' then [] else "\t-input {" ++ unwords inPins' ++ "} \\\n") ++
       "\t-output {" ++ outPins' ++ "} \\\n" ++
 --    "\t-user_arcs_only \\\n" ++
       (case apins of

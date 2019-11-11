@@ -73,8 +73,8 @@ data OutPin = OutPin
   , vfunction :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
 
 data Latch = Latch
-  { vclk :: BoolExpr
-  , lfunction :: BoolExpr
+  { vclk :: Maybe String
+  , lfunction :: Maybe BoolExpr
   , reset :: Maybe BoolExpr
   , preset :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
 
@@ -86,7 +86,7 @@ cellAsyncPins cell@NCLCell{latches=latches}
     pins f l
       | isNothing (f l) = []
       | isJust (f l) = Set.elems . variables $ fromJust (f l)
-      
+
 
 cellValidCover :: NCLCell -> Cover
 cellValidCover cell = toCover . simplify . foldr (.&.) T . fmap pinValidCover . Map.toList $ outPins cell
@@ -188,7 +188,7 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
       inPins' = Set.union inPins (fromMaybe Set.empty vclkPins)
 
       outPinsUDPs :: [String] -> [Verilog.Module]
-      outPinsUDPs = map 
+      outPinsUDPs = map
         (\x -> outPinUDP (name ++ '_':x) x inPins' (function (outPins Map.! x)))
 
       cellAliasModules :: [String] -> [Verilog.Module]
@@ -232,4 +232,3 @@ instance ToJSON OutPin where
   toJSON x = object $ stripNulls
              [ "function" .= function x
              , "vfunction" .= vfunction x]
-
