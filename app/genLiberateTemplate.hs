@@ -87,12 +87,15 @@ genLibertyVClkPin name = Liberty.Group "pin" [Liberty.StrVal name]
                          [Liberty.Atrib "direction" $ Liberty.StrVal "input",
                            Liberty.Atrib "clock" $ Liberty.StrVal "true"]
 
+emcompass :: a -> [a] -> [a]
+emcompass a x = a : x ++ [a]
+
 genLibertyLatch :: (String, Latch) -> Liberty
 genLibertyLatch (name, val) = Liberty.Group "latch" [Liberty.StrVal name, Liberty.StrVal (name ++ "N")] $
-                              (if isJust (vclk val) then [Liberty.Atrib "enable" . Liberty.StrVal . show . fromJust $ vclk val] else []) ++
-                              (if isJust (lfunction val) then [Liberty.Atrib "data_in" . Liberty.StrVal . show . fromJust $ lfunction val] else []) ++
-                              (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . show . fromJust $ reset val] else []) ++
-                              (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . show . fromJust $ preset val] else [])
+                              (if isJust (vclk val) then [Liberty.Atrib "enable" . Liberty.StrVal . emcompass '"' . show . fromJust $ vclk val] else []) ++
+                              (if isJust (lfunction val) then [Liberty.Atrib "data_in" . Liberty.StrVal . emcompass '"' . show . fromJust $ lfunction val] else []) ++
+                              (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . emcompass '"' . show . fromJust $ reset val] else []) ++
+                              (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . emcompass '"' . show . fromJust $ preset val] else [])
 
 genCellsTemplate :: NCLLibrary -> String
 genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates}
