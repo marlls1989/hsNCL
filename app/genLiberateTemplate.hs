@@ -93,9 +93,9 @@ emcompass a x = a : x ++ [a]
 genLibertyLatch :: (String, Latch) -> Liberty
 genLibertyLatch (name, val) = Liberty.Group "latch" [Liberty.StrVal name, Liberty.StrVal (name ++ "N")] $
                               (if isJust (vclk val) then [Liberty.Atrib "enable" . Liberty.StrVal . emcompass '"' . show . fromJust $ vclk val] else []) ++
-                              (if isJust (lfunction val) then [Liberty.Atrib "data_in" . Liberty.StrVal . emcompass '"' . show . fromJust $ lfunction val] else []) ++
-                              (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . emcompass '"' . show . fromJust $ reset val] else []) ++
-                              (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . emcompass '"' . show . fromJust $ preset val] else [])
+                              (if isJust (lfunction val) then [Liberty.Atrib "data_in" . Liberty.StrVal . emcompass '"' . show . toBoolExpr . minimizeCover . fromJust $ lfunction val] else []) ++
+                              (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . emcompass '"' . show . toBoolExpr . minimizeCover . fromJust $ reset val] else []) ++
+                              (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . emcompass '"' . show . toBoolExpr . minimizeCover . fromJust $ preset val] else [])
 
 genCellsTemplate :: NCLLibrary -> String
 genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates}
