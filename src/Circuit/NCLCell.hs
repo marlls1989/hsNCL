@@ -73,7 +73,7 @@ data OutPin = OutPin
   , vfunction :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
 
 data Latch = Latch
-  { vclk :: Maybe String
+  { vclk :: Maybe BoolExpr
   , lfunction :: Maybe BoolExpr
   , reset :: Maybe BoolExpr
   , preset :: Maybe BoolExpr
@@ -120,11 +120,15 @@ truthTable exp vars = Map.fromList $ concat
   , [(x, Nothing)    | x <- Set.toList . getMinterms $ minUndefCover exp vars]]
 
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
-outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins')
+outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins') $
   [ Verilog.Output Nothing [outPin]
-  , Verilog.Input  Nothing inPins'
-  , Verilog.Reg    Nothing [(outPin, Nothing)]
-  , Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins]
+   , Verilog.Reg    Nothing [(outPin, Nothing)]] ++
+  (if Set.null inPins then [] else [Verilog.Input  Nothing inPins']) ++
+  (if fromMaybe False $ isTautology function
+      then [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool True)]
+      else if fromMaybe False $ isContradiction function
+           then [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool False)]
+           else [ Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins])
   where
     inPins' = Set.elems inPins
     tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
