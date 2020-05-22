@@ -234,7 +234,7 @@ genRiseTransition cell trans outPin inPin =
    "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
-   "\t-when \"" ++ when' n ++ "\" \\\n" ++
+   (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
@@ -248,6 +248,9 @@ genRiseTransition cell trans outPin inPin =
     pins = inPins' ++ Map.keys outPins'
     genVector' m = genVector pins [inPin, outPin] $ Map.insert outPin True m
     trans' = [(n, m) | (_, n, m) <- filter (\(a, _, _) -> Map.member inPin a) trans]
+    isConditional m = let
+      minterm = Map.delete inPin $ Map.delete outPin m
+      in not . fromMaybe False . isTautology $ toBoolExpr minterm
     when' m = let
       minterm = Map.delete inPin $ Map.delete outPin m
       in show $ toBoolExpr minterm
@@ -262,7 +265,7 @@ genFallTransition cell trans outPin inPin =
      else "\t-type combinational \\\n") ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
    "\t-vector {" ++ genVector' m ++ "} \\\n" ++
-   "\t-when \"" ++ when' n ++ "\" \\\n" ++
+   (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
    "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
@@ -276,6 +279,9 @@ genFallTransition cell trans outPin inPin =
     pins = inPins' ++ outPins'
     genVector' m = genVector pins [inPin, outPin] $ Map.insert outPin False m
     trans' = [(n, m) | (_, n, m) <- filter (\(a, _, _) -> Map.member inPin a) trans]
+    isConditional m = let
+      minterm = Map.delete inPin $ Map.delete outPin m
+      in not . fromMaybe False . isTautology $ toBoolExpr minterm
     when' m = let
       minterm = Map.delete inPin $ Map.delete outPin m
       in show $ toBoolExpr minterm
