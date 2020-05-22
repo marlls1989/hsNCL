@@ -121,14 +121,14 @@ truthTable exp vars = Map.fromList $ concat
 
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
 outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins') $
-  [ Verilog.Output Nothing [outPin]
-   , Verilog.Reg    Nothing [(outPin, Nothing)]] ++
+  [ Verilog.Output Nothing [outPin]] ++
   (if Set.null inPins then [] else [Verilog.Input  Nothing inPins']) ++
   (if fromMaybe False $ isTautology function
       then [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool True)]
       else if fromMaybe False $ isContradiction function
            then [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool False)]
-           else [ Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins])
+           else [ Verilog.Reg    Nothing [(outPin, Nothing)]
+                , Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins])
   where
     inPins' = Set.elems inPins
     tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
@@ -170,9 +170,10 @@ isPinPositiveMonotone OutPin{vfunction = Nothing, function = function} = isPosit
 
 
 cellAliasModule :: String -> Set String -> Set String -> [(String, String)] -> Verilog.Module
-cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') ([
-        Verilog.Output Nothing outPins',
-        Verilog.Input  Nothing inPins'] ++ specifyBlock : udpInstances udps) where
+cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') (
+        [Verilog.Output Nothing outPins'] ++
+        (if Set.null inPins then [] else [Verilog.Input  Nothing inPins']) ++
+        specifyBlock : udpInstances udps) where
   inPins' = Set.elems inPins
   outPins' = Set.elems outPins
   udpInstances :: [(String, String)] -> [Verilog.ModuleItem]
