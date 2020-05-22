@@ -76,7 +76,8 @@ data Latch = Latch
   { vclk :: Maybe String
   , lfunction :: Maybe BoolExpr
   , reset :: Maybe BoolExpr
-  , preset :: Maybe BoolExpr} deriving (Generic, Eq, Ord)
+  , preset :: Maybe BoolExpr
+  , setClearConflict :: Maybe Char} deriving (Generic, Eq, Ord)
 
 cellAsyncPins :: NCLCell -> VarSet
 cellAsyncPins cell@NCLCell{latches=latches}
