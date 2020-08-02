@@ -232,10 +232,10 @@ genRiseTransition cell trans outPin inPin =
    (if inPin `Set.member` asyncPins then
        "\t-type async \\\n"
      else "\t-type combinational \\\n") ++
-   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
+   --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   --"\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-   -- "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
@@ -260,13 +260,13 @@ genRiseTransition cell trans outPin inPin =
 genFallTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genFallTransition cell trans outPin inPin =
   ["define_arc \\\n" ++
-   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   "\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
+   --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+   --"\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
    (if inPin `Set.member` asyncPins then
        "\t-type async \\\n"
      else "\t-type combinational \\\n") ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-   --"\t-vector {" ++ genVector' m ++ "} \\\n" ++
+   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
@@ -300,10 +300,10 @@ genStaticArcs cell = concatMap (genStaticArc cell trans) $ inPins cell where
 genStaticArc :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> [String]
 genStaticArc cell trans inPin =
     ["define_arc -type hidden \\\n" ++
-     "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-     "\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
+     --"\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
+     --"\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
      "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-     -- "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+     "\t-vector {" ++ genVector' m ++ "} \\\n" ++
      "\t-when \"" ++ hiddenWhen m ++ "\" \\\n" ++
      "\t-pin " ++ inPin ++ " \\\n" ++
      "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
