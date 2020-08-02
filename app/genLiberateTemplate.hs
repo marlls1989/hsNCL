@@ -235,7 +235,7 @@ genRiseTransition cell trans outPin inPin =
    "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
    "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+   -- "\t-vector {" ++ genVector' m ++ "} \\\n" ++
    (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
@@ -266,7 +266,7 @@ genFallTransition cell trans outPin inPin =
        "\t-type async \\\n"
      else "\t-type combinational \\\n") ++
    "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+   --"\t-vector {" ++ genVector' m ++ "} \\\n" ++
    (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
    "\t-related_pin " ++ inPin ++ " \\\n" ++
    "\t-pin " ++ outPin ++ " \\\n" ++
@@ -303,7 +303,7 @@ genStaticArc cell trans inPin =
      "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
      "\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
      "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-     "\t-vector {" ++ genVector' m ++ "} \\\n" ++
+     -- "\t-vector {" ++ genVector' m ++ "} \\\n" ++
      "\t-when \"" ++ hiddenWhen m ++ "\" \\\n" ++
      "\t-pin " ++ inPin ++ " \\\n" ++
      "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
