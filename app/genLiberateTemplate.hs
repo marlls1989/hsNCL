@@ -185,11 +185,12 @@ genTransitionArcs' :: NCLCell -> String -> [String]
 genTransitionArcs' c outPin = concatMap (genRiseTransition c rise outPin) inPins' ++
                               concatMap (genFallTransition c fall outPin) inPins'
   where
+    otherPins = Set.delete outPin $ Set.unions [inPins c, Map.keysSet $ outPins c]
     inPins' = Set.elems $ inPins c
     expr = function $ outPins c Map.! outPin
-    onCover' = maximizeCover . onCover expr $ inPins c
-    offCover' = maximizeCover . offCover expr $ inPins c
-    undefCover' = maximizeCover . undefCover expr $ inPins c
+    onCover' = maximizeCover . onCover expr $ otherPins
+    offCover' = maximizeCover . offCover expr $ otherPins
+    undefCover' = maximizeCover . undefCover expr $ otherPins
     rise = filter (\(a, _, _) -> Map.size a == 1) $
            coverDistances (mergeCovers undefCover' offCover') onCover'
     fall = filter (\(a, _, _) -> Map.size a == 1) $
