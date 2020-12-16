@@ -138,8 +138,8 @@ genCellAlias :: Set String -> Map String OutPin -> Maybe (Map String Latch) -> (
              -> String
 genCellAlias inPins outPins latches (name, CellAlias{charTemplate=(Just charTemplate)}) = let
   apins = case latches of
-    Just m -> sort . nub . concatMap (\(_, l) -> (maybe [] (Set.elems . variables) $ preset l) ++
-                                       (maybe [] (Set.elems . variables) $ reset l)) $ Map.toList m
+    Just m -> intersect (Set.elems inPins) . sort . nub . concatMap (\(_, l) -> (maybe [] (Set.elems . variables) $ preset l) ++
+                                                                                (maybe [] (Set.elems . variables) $ reset l)) $ Map.toList m
     Nothing -> []
   pins = unwords $ Set.elems inPins ++ Map.keys outPins
   inPins' = Set.elems inPins \\ apins
