@@ -169,18 +169,21 @@ isPinPositiveMonotone OutPin{vfunction = (Just vfunction)} = isPositiveMonotone 
 isPinPositiveMonotone OutPin{vfunction = Nothing, function = function} = isPositiveMonotone function
 
 
-cellAliasModule :: String -> Set String -> Set String -> [(String, String)] -> Verilog.Module
-cellAliasModule name outPins inPins udps = Verilog.Cell name (outPins' ++ inPins') (
+cellAliasModule :: String -> Set String -> Set String -> Set String -> [(String, String)] -> Verilog.Module
+cellAliasModule name outPins inPins vclkPins udps = Verilog.Cell name (outPins' ++ allInPins') (
         [Verilog.Output Nothing outPins'] ++
-        (if Set.null inPins then [] else [Verilog.Input  Nothing inPins']) ++
+        (if Set.null allInPins then [] else [Verilog.Input Nothing allInPins']) ++
         specifyBlock : udpInstances udps) where
-  inPins' = Set.elems inPins
+  allInPins = Set.union inPins vclkPins
+  allPins = Set.union inPins outPins
+  otherPins x = Set.elems $ Set.delete x allPins
+  allInPins' = Set.elems allInPins
   outPins' = Set.elems outPins
   udpInstances :: [(String, String)] -> [Verilog.ModuleItem]
   udpInstances = map
-    (\x -> Verilog.Instance (fst x) [] ("u_" ++ fst x)
-           [ (Nothing, Just $ Verilog.Ident n) | n <- snd x : inPins'])
-  specifyBlock = Verilog.Specify [Verilog.PathDelay x y 0.1 0.1 | (x,y) <- Set.toList $ cartesianProduct inPins outPins]
+    (\(x, y) -> Verilog.Instance x [] ("u_" ++ x)
+           [ (Nothing, Just $ Verilog.Ident n) | n <- y : (otherPins y)])
+  specifyBlock = Verilog.Specify [Verilog.PathDelay x y 0.1 0.1 | (x,y) <- Set.toList $ cartesianProduct allInPins outPins]
 
 instance Verilog.ToVerilogModule (String, NCLCell) where
   toVerilogModuleList
@@ -191,15 +194,16 @@ instance Verilog.ToVerilogModule (String, NCLCell) where
               vclkPins=vclkPins}) = outPinsUDPs (Map.keys outPins) ++ cellAliasModules (Map.keys aliases)
     where
       outPins' = Map.keysSet outPins
-      inPins' = Set.union inPins (fromMaybe Set.empty vclkPins)
+      vclkPins' = fromMaybe Set.empty vclkPins
+      pins' = Set.union inPins outPins'
 
       outPinsUDPs :: [String] -> [Verilog.Module]
       outPinsUDPs = map
-        (\x -> outPinUDP (name ++ '_':x) x inPins' (function (outPins Map.! x)))
+        (\x -> outPinUDP (name ++ '_':x) x (Set.delete x pins') (function (outPins Map.! x)))
 
       cellAliasModules :: [String] -> [Verilog.Module]
       cellAliasModules = map
-        (\x -> cellAliasModule x outPins' inPins' [(name ++ '_':p, p) | p <- Map.keys outPins])
+        (\x -> cellAliasModule x outPins' inPins vclkPins' [(name ++ '_':p, p) | p <- Map.keys outPins])
 
 stripNulls = filter (\(_,v) -> v /= Null)
 

@@ -27,7 +27,7 @@ main = do
     Right lib -> do
       writeFile (name lib ++ ".template.lib") $ genLibertyTemplate lib
       writeFile (name lib ++ "_cells.tcl") $ genCellsTemplate lib
-      writeFile (name lib ++ "_arcs.tcl") $ genArcsTemplate lib
+      --writeFile (name lib ++ "_arcs.tcl") $ genArcsTemplate lib
       writeFile (name lib ++ ".template.v") $ generateLibVerilog lib
 
 
@@ -122,7 +122,7 @@ genCharTemplate (name, CharTemplate{slew=slew, load=load}) =
   "\n\n" ++
   "define_template -type constraint \\\n" ++
   "\t-index_1 {" ++ unwords (show <$> slew) ++ "} \\\n" ++
-  "\t-index_2 {" ++ unwords (show <$> load) ++ "} \\\n" ++
+  "\t-index_2 {" ++ unwords (show <$> slew) ++ "} \\\n" ++
   "\tconstraint_template_" ++ name ++ "\n"
 
 genCellArcs :: NCLCell -> [String]
