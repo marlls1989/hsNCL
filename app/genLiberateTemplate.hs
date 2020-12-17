@@ -96,7 +96,8 @@ genLibertyLatch (name, val) = Liberty.Group "latch" [Liberty.StrVal name, Libert
                               (if isJust (lfunction val) then [Liberty.Atrib "data_in" . Liberty.StrVal . emcompass '"' . show . toBoolExpr . minimizeCover . fromJust $ lfunction val] else []) ++
                               (if isJust (reset val) then [Liberty.Atrib "clear" . Liberty.StrVal . emcompass '"' . show . toBoolExpr . minimizeCover . fromJust $ reset val] else []) ++
                               (if isJust (preset val) then [Liberty.Atrib "preset" . Liberty.StrVal . emcompass '"' . show . toBoolExpr . minimizeCover . fromJust $ preset val] else []) ++
-                              (if isJust (setClearConflict val) then [Liberty.Atrib "clear_preset_var1" . Liberty.StrVal . return . fromJust $ setClearConflict val] else [])
+                              (if isJust (setClearConflict1 val) then [Liberty.Atrib "clear_preset_var1" . Liberty.StrVal . return . fromJust $ setClearConflict1 val] else []) ++
+                              (if isJust (setClearConflict2 val) then [Liberty.Atrib "clear_preset_var2" . Liberty.StrVal . return . fromJust $ setClearConflict2 val] else [])
 
 genCellsTemplate :: NCLLibrary -> String
 genCellsTemplate NCLLibrary{cells=cells, charTemplates=charTemplates}

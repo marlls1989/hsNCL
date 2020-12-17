@@ -77,7 +77,9 @@ data Latch = Latch
   , lfunction :: Maybe BoolExpr
   , reset :: Maybe BoolExpr
   , preset :: Maybe BoolExpr
-  , setClearConflict :: Maybe Char} deriving (Generic, Eq, Ord)
+  , setClearConflict1 :: Maybe Char
+  , setClearConflict2 :: Maybe Char
+  } deriving (Generic, Eq, Ord)
 
 cellAsyncPins :: NCLCell -> VarSet
 cellAsyncPins cell@NCLCell{latches=latches}
@@ -227,7 +229,9 @@ instance ToJSON Latch where
     [ "vclk" .= vclk x
     , "lfunction" .= lfunction x
     , "reset" .= reset x
-    , "preset" .= preset x]
+    , "preset" .= preset x
+    , "setClearConflict1" .= setClearConflict1 x
+    , "setClearConflict2" .= setClearConflict2 x]
 
 instance FromJSON NCLLibrary
 instance ToJSON NCLLibrary where
