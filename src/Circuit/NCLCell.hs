@@ -122,16 +122,21 @@ truthTable exp vars = Map.fromList $ concat
   , [(x, Nothing)    | x <- Set.toList . getMinterms $ minUndefCover exp vars]]
 
 outPinUDP :: String -> String -> Set String -> BoolExpr -> Verilog.Module
-outPinUDP name outPin inPins function = Verilog.Primitive name (outPin : inPins') $
+outPinUDP name outPin inPins function = moduleType name (outPin : inPins') $
   [ Verilog.Output Nothing [outPin]] ++
   (if Set.null inPins then [] else [Verilog.Input  Nothing inPins']) ++
-  (if fromMaybe False $ isTautology function
-      then [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool True)]
-      else if fromMaybe False $ isContradiction function
-           then [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool False)]
-           else [ Verilog.Reg    Nothing [(outPin, Nothing)]
-                , Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins])
+  body
   where
+    isTautology' = fromMaybe False $ isTautology function
+    isContradiction' = fromMaybe False $ isContradiction function
+    body
+      | isTautology' = [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool True)]
+      | isContradiction' = [Verilog.Assign (Verilog.LHS outPin) (Verilog.ConstBool False)]
+      | otherwise = [ Verilog.Reg    Nothing [(outPin, Nothing)]
+                    , Verilog.Table  . fmap tableLine . Map.toList $ truthTable function inPins]
+    moduleType
+      | isTautology' || isContradiction' = Verilog.Module
+      | otherwise = Verilog.Primitive
     inPins' = Set.elems inPins
     tableLine :: (VarMap Bool, Maybe Bool) -> Verilog.TableLine
     tableLine (stimuli, result) =
