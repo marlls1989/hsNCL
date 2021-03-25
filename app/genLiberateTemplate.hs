@@ -27,7 +27,7 @@ main = do
     Right lib -> do
       writeFile (name lib ++ ".template.lib") $ genLibertyTemplate lib
       writeFile (name lib ++ "_cells.tcl") $ genCellsTemplate lib
-      --writeFile (name lib ++ "_arcs.tcl") $ genArcsTemplate lib
+      writeFile (name lib ++ "_arcs.tcl") $ genArcsTemplate lib
       writeFile (name lib ++ ".template.v") $ generateLibVerilog lib
 
 

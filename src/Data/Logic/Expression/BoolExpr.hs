@@ -287,6 +287,9 @@ instance ToBoolExpr BoolExpr where
   toBoolExpr = id
   fromBoolExpr = id
 
+instance Semigroup  BoolExpr where
+  (<>) = mappend
+
 instance Monoid BoolExpr where
   mempty = Not T
   mappend = (.|.)
