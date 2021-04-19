@@ -19,46 +19,29 @@ import Data.Map (Map)
 import qualified Data.Map as Map
 
 main = do
-  [inF] <- getArgs
+  [inF,output] <- getArgs
   yaml <- decodeFileEither inF
   case yaml of
     Left err ->
       errorWithoutStackTrace $ prettyPrintParseException err
     Right lib -> do
-      writeFile (name lib ++ "_arcs.tcl") $ genArcsTemplate lib
-
-
-header :: String -> [String] -> String
-header name authors =
-  "///////////////////////////////////////////////////////////////////////////////\n\
-  \//    ___     ____   ____   ______        _____\n\
-  \//   / _ \\   /  __\\ /  __\\ /  ___/_ __   /  _  \\\n\
-  \//  / /_\\ \\  \\  \\  /  /   /  /_  / '_ \\ /  / / /\n\
-  \// /   _   \\__\\  \\|  /___/  /__ / / / //  /_/ /\n\
-  \// \\__/ \\__/\\____/|_____/_____//_/ /_//______/\n\
-  \///////////////////////////////////////////////////////////////////////////////\n\
-  \///////////////////////////////////////////////////////////////////////////////\n\
-  \// Asynchronous Standard Cells Enabling n-Designs\n\
-  \// Library name: " ++ name ++"\n\
-  \// Behavioral module definitions generated using genLiberateTemplate\n\
-  \// Authors:\n" ++ unlines (("// " ++) <$> authors) ++
-  "///////////////////////////////////////////////////////////////////////////////\n\
-  \///////////////////////////////////////////////////////////////////////////////\n\
-  \\n`timescale 1ns/10ps\n\n"
-
-
-
-emcompass :: a -> [a] -> [a]
-emcompass a x = a : x ++ [a]
+      writeFile output $ genArcsTemplate lib
 
 
 genArcsTemplate :: NCLLibrary -> String
 genArcsTemplate = unlines . concatMap genCellArcs . Map.elems . cells
 
+
 genCellArcs :: NCLCell -> [String]
-genCellArcs cell = genTransitionArcs cell ++
-                   genStaticArcs cell ++
-                   genLeakage cell
+genCellArcs cell = ("*.Sizer:IN " ++ show (length $ inPins cell)  ++
+                    "\n*.Sizer:OUT " ++ show (length outPins') ++
+                    "\n*.Sizer:PIN " ++ unwords inPins' ++ concat outPins' ++ " VDD=vdd VSS=gnd") 
+                    : genTransitionArcs cell where
+  outPins' = map fOut (Map.keys $ outPins cell)
+  inPins' = map fIn (Set.elems $ inPins cell)
+
+fIn a = a ++ "=in"
+fOut a = " " ++ a ++ "=out" 
 
 genVector :: [String] -> [String] -> Minterm -> String
 genVector vars related minterm =  unwords $ showArcVar <$> vars where
@@ -67,22 +50,10 @@ genVector vars related minterm =  unwords $ showArcVar <$> vars where
     Just True -> if v `elem` related then "R" else "1"
     Just False -> if v `elem` related then "F" else "0"
 
-genLeakage :: NCLCell -> [String]
-genLeakage cell =
-  ["define_leakage \\\n" ++
-   "\t-when \"" ++ staticWhen m ++ "\" \\\n" ++
-   "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
-  | m <- cover]
-  where
-    cellsNames = Map.keys $ aliases cell
-    cover = Set.elems . getMinterms . maximizeCover $ cellValidCover cell
-    staticWhen m = let
-      vars = Map.keysSet m
-      in show $ toBoolExpr m
-
 genTransitionArcs :: NCLCell -> [String]
-genTransitionArcs c = concatMap (genTransitionArcs' c) outPins' where
+genTransitionArcs c =  concatMap (genTransitionArcs' c) outPins' where
   outPins' = Map.keys $ outPins c
+  inPins' = Set.elems $ inPins c
 
 genTransitionArcs' :: NCLCell -> String -> [String]
 genTransitionArcs' c outPin = concatMap (genRiseTransition c rise outPin) inPins' ++
@@ -103,7 +74,7 @@ genPrevector vars = unwords . map prevector where
   prevector :: Minterm -> String
   prevector m = let
     show' b = if m Map.! b then '1' else '0'
-    in map show' vars
+    in "{" ++ (map show' vars) ++ "},"
 
 genOffPrevector :: NCLCell -> BoolExpr -> Minterm -> String
 genOffPrevector cell expr target = genPrevector inPins' path where
@@ -119,29 +90,18 @@ genOnPrevector cell expr target = genPrevector inPins' path where
   undefCover' = undefCover expr $ inPins cell
   path = coverTransitionsPath onCover' undefCover' target
 
-genStaticPrevector :: NCLCell -> Minterm -> String
-genStaticPrevector cell target = genPrevector (Set.elems inPins') path where
-  inPins' = inPins cell
-  outPins' = outPins cell
-  path = let
-    (defCover, undefCover) = Set.partition (\x -> any (`Map.member` x) (Map.keys outPins')) .
-                             getMinterms . minimizeCover $ cellValidCover cell
-    in coverTransitionsPath defCover undefCover target
+removeFirst :: Char -> String -> String
+removeFirst _ [] = []
+removeFirst c1 (c2:cs) = if c1 == c2 then cs else c2:removeFirst c1 cs
+
+removeLast :: Char -> String -> String
+removeLast c1 = reverse . removeFirst c1 . reverse
 
 genRiseTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genRiseTransition cell trans outPin inPin =
-  ["define_arc \\\n" ++
-   (if inPin `Set.member` asyncPins then
-       "\t-type async \\\n"
-     else "\t-type combinational \\\n") ++
-   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   "\t-prevector {" ++ genOffPrevector cell expr n ++ "} \\\n" ++
-   "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
-   (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
-   "\t-related_pin " ++ inPin ++ " \\\n" ++
-   "\t-pin " ++ outPin ++ " \\\n" ++
-   "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
+  ["\n" ++
+   "*.Sizer:STIMULUS " ++ genVector' m ++ " PREVECTOR[" ++ removeLast ',' (genOffPrevector cell expr n) ++ "] \n" ++
+   "*.CELLS:" ++ intercalate ", " cellsNames ++ "\n.ENDS"
   | (n ,m) <- trans']
   where
     asyncPins = cellAsyncPins cell
@@ -161,18 +121,9 @@ genRiseTransition cell trans outPin inPin =
 
 genFallTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genFallTransition cell trans outPin inPin =
-  ["define_arc \\\n" ++
-   "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-   "\t-prevector {" ++ genOnPrevector cell expr n ++ "} \\\n" ++
-   (if inPin `Set.member` asyncPins then
-       "\t-type async \\\n"
-     else "\t-type combinational \\\n") ++
-   "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-   "\t-vector {" ++ genVector' m ++ "} \\\n" ++
-   (if isConditional m then "\t-when \"" ++ when' n ++ "\" \\\n" else "") ++
-   "\t-related_pin " ++ inPin ++ " \\\n" ++
-   "\t-pin " ++ outPin ++ " \\\n" ++
-   "\t{ " ++ intercalate " \\\n\t  " cellsNames ++ " }\n"
+  ["\n" ++
+   "*.Sizer:STIMULUS " ++ genVector' m ++ " PREVECTOR[" ++ removeLast ',' (genOnPrevector cell expr n) ++  "] \n" ++
+   "*.CELLS:" ++ intercalate ", " cellsNames ++ "\n.ENDS"
   | (n ,m) <- trans']
   where
     asyncPins = cellAsyncPins cell
@@ -190,34 +141,3 @@ genFallTransition cell trans outPin inPin =
       minterm = Map.delete inPin $ Map.delete outPin m
       in show $ toBoolExpr minterm
 
-genStaticArcs :: NCLCell -> [String]
-genStaticArcs cell = concatMap (genStaticArc cell trans) $ inPins cell where
-  trans = let
-    totalCover = maximizeCover $ cellValidCover cell
-    outPins' = Map.keys $ outPins cell
-    in filter (\(a, _, _) -> Map.size a == 1 && not (any (`Map.member` a) outPins')) $
-       coverDistances totalCover totalCover
-
-
-genStaticArc :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> [String]
-genStaticArc cell trans inPin =
-    ["define_arc -type hidden \\\n" ++
-     "\t-prevector_pinlist {" ++ unwords inPins' ++ "} \\\n" ++
-     "\t-prevector {" ++ genStaticPrevector cell n ++ "} \\\n" ++
-     "\t-pinlist {" ++ unwords pins ++ "} \\\n" ++
-     "\t-vector {" ++ genVector' m ++ "} \\\n" ++
-     "\t-when \"" ++ hiddenWhen m ++ "\" \\\n" ++
-     "\t-pin " ++ inPin ++ " \\\n" ++
-     "\t{ " ++ intercalate " \\\n\t  " cellName ++ " }\n"
-    | (n,m) <- trans']
-  where
-    inPins' = Set.elems $ inPins cell
-    pins = Set.elems (inPins cell) ++ Map.keys (outPins cell)
-    genVector' = genVector pins [inPin]
-    cellName = Map.keys $ aliases cell
-
-    trans' = (\(_, n, m) -> (n,m)) <$> filter (\(a, _, _) -> Map.member inPin a) trans
-
-    hiddenWhen m = let
-      minterm = Map.delete inPin m
-      in show $ toBoolExpr minterm

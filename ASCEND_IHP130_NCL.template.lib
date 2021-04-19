@@ -1,0 +1,2858 @@
+library (ASCEND_IHP130_NCL) {
+	cell (ACELEM1X0) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (M) {
+			direction : input;
+		}
+		pin (P) {
+			direction : input;
+		}
+		latch (IQ, IQN) {
+			clear : "!A*!M";
+			preset : "A*P";
+		}
+	}
+	cell (ACELEM1X1) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (M) {
+			direction : input;
+		}
+		pin (P) {
+			direction : input;
+		}
+		latch (IQ, IQN) {
+			clear : "!A*!M";
+			preset : "A*P";
+		}
+	}
+	cell (ACELEM1X2) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (M) {
+			direction : input;
+		}
+		pin (P) {
+			direction : input;
+		}
+		latch (IQ, IQN) {
+			clear : "!A*!M";
+			preset : "A*P";
+		}
+	}
+	cell (INCL1W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL1W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL1W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL1W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL1W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL1W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL1W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCL1W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCL1W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCL1W1OF1X0) {
+		pin (Q) {
+			direction : output;
+			function : "!A";
+		}
+		pin (A) {
+			direction : input;
+		}
+	}
+	cell (INCL1W1OF1X1) {
+		pin (Q) {
+			direction : output;
+			function : "!A";
+		}
+		pin (A) {
+			direction : input;
+		}
+	}
+	cell (INCL1W1OF1X2) {
+		pin (Q) {
+			direction : output;
+			function : "!A";
+		}
+		pin (A) {
+			direction : input;
+		}
+	}
+	cell (INCL2W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+A*C+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL2W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+A*C+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL2W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+A*C+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCL2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCL2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCL2W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL2W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL2W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL3W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL3W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL3W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL3W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!((B+C)*A)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL3W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!((B+C)*A)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL3W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!((B+C)*A)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCL3W3111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL3W3111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL3W3111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL4W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL4W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCL4W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLAO22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLAO22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLAO22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLOA22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!((A+B)*(C+D))";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLOA22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!((A+B)*(C+D))";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLOA22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!((A+B)*(C+D))";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCLP1W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+A*C+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+A*C+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+A*C+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!((B+C)*A)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!((B+C)*A)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP2W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!((B+C)*A)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP3W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP3W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP3W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP3W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP3W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP3W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (INCLP4W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP4W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP4W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B+C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP4W3111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP4W3111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLP4W3111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A+B*C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLPAO22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!((A+B)*(C+D))";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLPAO22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!((A+B)*(C+D))";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLPAO22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!((A+B)*(C+D))";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLPOA22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLPOA22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (INCLPOA22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "!(A*B+C*D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (MUTX1) {
+		pin (X) {
+			direction : output;
+			function : "IX";
+		}
+		pin (Y) {
+			direction : output;
+			function : "IXN";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		latch (IX, IXN) {
+			clear : "!A";
+			preset : "!B";
+			clear_preset_var1 : L;
+			clear_preset_var2 : L;
+		}
+	}
+	cell (MUTX2) {
+		pin (X) {
+			direction : output;
+			function : "IX";
+		}
+		pin (Y) {
+			direction : output;
+			function : "IXN";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		latch (IX, IXN) {
+			clear : "!A";
+			preset : "!B";
+			clear_preset_var1 : L;
+			clear_preset_var2 : L;
+		}
+	}
+	cell (NCL1W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C+D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL1W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C+D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL1W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C+D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL1W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL1W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL1W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL1W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCL1W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCL1W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCL1W1OF1X0) {
+		pin (Q) {
+			direction : output;
+			function : "A";
+		}
+		pin (A) {
+			direction : input;
+		}
+	}
+	cell (NCL1W1OF1X1) {
+		pin (Q) {
+			direction : output;
+			function : "A";
+		}
+		pin (A) {
+			direction : input;
+		}
+	}
+	cell (NCL1W1OF1X2) {
+		pin (Q) {
+			direction : output;
+			function : "A";
+		}
+		pin (A) {
+			direction : input;
+		}
+	}
+	cell (NCL2W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+A*C+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL2W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+A*C+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL2W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+A*C+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCL2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCL2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCL2W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL2W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL2W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL3W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL3W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL3W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL3W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "(B+C)*A";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL3W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "(B+C)*A";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL3W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "(B+C)*A";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCL3W3111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL3W3111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL3W3111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL4W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL4W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCL4W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLAO22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLAO22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLAO22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLOA22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "(A+B)*(C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLOA22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "(A+B)*(C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLOA22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "(A+B)*(C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCLP1W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+A*C+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+A*C+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+A*C+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "(B+C)*A";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "(B+C)*A";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP2W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "(B+C)*A";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP3W111OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP3W111OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP3W111OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP3W211OF3X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP3W211OF3X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP3W211OF3X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+	}
+	cell (NCLP4W1111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C+D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP4W1111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C+D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP4W1111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B+C+D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP4W3111OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP4W3111OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLP4W3111OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A+B*C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLPAO22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "(A+B)*(C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLPAO22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "(A+B)*(C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLPAO22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "(A+B)*(C+D)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLPOA22OF4X0) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLPOA22OF4X1) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (NCLPOA22OF4X2) {
+		pin (Q) {
+			direction : output;
+			function : "A*B+C*D";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (C) {
+			direction : input;
+		}
+		pin (D) {
+			direction : input;
+		}
+	}
+	cell (RACELEM1X0) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (M) {
+			direction : input;
+		}
+		pin (P) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		latch (IQ, IQN) {
+			clear : "!A*!M+!RN";
+			preset : "A*P*RN";
+		}
+	}
+	cell (RACELEM1X1) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (M) {
+			direction : input;
+		}
+		pin (P) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		latch (IQ, IQN) {
+			clear : "!A*!M+!RN";
+			preset : "A*P*RN";
+		}
+	}
+	cell (RACELEM1X2) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (M) {
+			direction : input;
+		}
+		pin (P) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		latch (IQ, IQN) {
+			clear : "!A*!M+!RN";
+			preset : "A*P*RN";
+		}
+	}
+	cell (RMUTX1) {
+		pin (X) {
+			direction : output;
+			function : "IX";
+		}
+		pin (Y) {
+			direction : output;
+			function : "IXN";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		latch (IX, IXN) {
+			clear : "!A+!RN";
+			preset : "!B+!RN";
+			clear_preset_var1 : L;
+			clear_preset_var2 : L;
+		}
+	}
+	cell (RNCL2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+		}
+	}
+	cell (RNCL2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+		}
+	}
+	cell (RNCL2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+		}
+	}
+	cell (RSNCL2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+			preset : "S";
+			clear_preset_var1 : L;
+		}
+	}
+	cell (RSNCL2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+			preset : "S";
+			clear_preset_var1 : L;
+		}
+	}
+	cell (RSNCL2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+			preset : "S";
+			clear_preset_var1 : L;
+		}
+	}
+	cell (SNCL2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			preset : "S";
+		}
+	}
+	cell (SNCL2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			preset : "S";
+		}
+	}
+	cell (SNCL2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			preset : "S";
+		}
+	}
+	cell (SRNCL2W11OF2X0) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+			preset : "S";
+			clear_preset_var1 : H;
+		}
+	}
+	cell (SRNCL2W11OF2X1) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+			preset : "S";
+			clear_preset_var1 : H;
+		}
+	}
+	cell (SRNCL2W11OF2X2) {
+		pin (Q) {
+			direction : output;
+			function : "IQ";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+		pin (RN) {
+			direction : input;
+		}
+		pin (S) {
+			direction : input;
+		}
+		pin (G) {
+			direction : input;
+			clock : true;
+		}
+		latch (IQ, IQN) {
+			enable : "G";
+			data_in : "A*B";
+			clear : "!RN";
+			preset : "S";
+			clear_preset_var1 : H;
+		}
+	}
+	cell (XNOR2X1) {
+		pin (Q) {
+			direction : output;
+			function : "!(!A*B+!B*A)";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+	cell (XOR2X1) {
+		pin (Q) {
+			direction : output;
+			function : "!A*B+!B*A";
+		}
+		pin (A) {
+			direction : input;
+		}
+		pin (B) {
+			direction : input;
+		}
+	}
+}
