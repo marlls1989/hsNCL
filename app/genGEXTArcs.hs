@@ -70,11 +70,19 @@ genTransitionArcs' c outPin = concatMap (genRiseTransition c rise outPin) inPins
            coverDistances (mergeCovers undefCover' onCover') offCover'
 
 genPrevector :: [String] -> [Minterm] -> String
-genPrevector vars = unwords . map prevector where
-  prevector :: Minterm -> String
-  prevector m = let
-    show' b = if m Map.! b then '1' else '0'
-    in "{" ++ (map show' vars) ++ "},"
+genPrevector vars minterms = intercalate "," $ zipWith prevector delayed minterms where
+  delayed =  Nothing : map Just minterms
+  prevector :: Maybe Minterm -> Minterm -> String
+  prevector Nothing curr = let
+    show' b = if curr Map.! b then '1' else '0'
+    in "{" ++ intersperse ' ' (map show' vars) ++ "}"
+  prevector (Just prev) curr = let
+    show' b = case (prev Map.! b, curr Map.! b) of
+      (True, True) -> '1'
+      (False, False) -> '0'
+      (False, True) -> 'R'
+      (True, False) -> 'F'
+    in "{" ++ intersperse ' ' (map show' vars) ++ "}"
 
 genOffPrevector :: NCLCell -> BoolExpr -> Minterm -> String
 genOffPrevector cell expr target = genPrevector inPins' path where
@@ -90,18 +98,11 @@ genOnPrevector cell expr target = genPrevector inPins' path where
   undefCover' = undefCover expr $ inPins cell
   path = coverTransitionsPath onCover' undefCover' target
 
-removeFirst :: Char -> String -> String
-removeFirst _ [] = []
-removeFirst c1 (c2:cs) = if c1 == c2 then cs else c2:removeFirst c1 cs
-
-removeLast :: Char -> String -> String
-removeLast c1 = reverse . removeFirst c1 . reverse
-
 genRiseTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genRiseTransition cell trans outPin inPin =
   ["\n" ++
-   "*.Sizer:STIMULUS " ++ genVector' m ++ " PREVECTOR[" ++ removeLast ',' (genOffPrevector cell expr n) ++ "] \n" ++
-   "*.CELLS:" ++ intercalate ", " cellsNames ++ "\n.ENDS"
+   "*.Sizer:STIMULUS " ++ genVector' m ++ " PREVECTOR[" ++ genOffPrevector cell expr n ++ "] \n" ++
+   "*.CELLS:" ++ intercalate "," cellsNames ++ "\n.ENDS"
   | (n ,m) <- trans']
   where
     asyncPins = cellAsyncPins cell
@@ -122,8 +123,8 @@ genRiseTransition cell trans outPin inPin =
 genFallTransition :: NCLCell -> [(Minterm, Minterm, Minterm)] -> String -> String -> [String]
 genFallTransition cell trans outPin inPin =
   ["\n" ++
-   "*.Sizer:STIMULUS " ++ genVector' m ++ " PREVECTOR[" ++ removeLast ',' (genOnPrevector cell expr n) ++  "] \n" ++
-   "*.CELLS:" ++ intercalate ", " cellsNames ++ "\n.ENDS"
+   "*.Sizer:STIMULUS " ++ genVector' m ++ " PREVECTOR[" ++ genOnPrevector cell expr n ++  "] \n" ++
+   "*.CELLS:" ++ intercalate "," cellsNames ++ "\n.ENDS"
   | (n ,m) <- trans']
   where
     asyncPins = cellAsyncPins cell
