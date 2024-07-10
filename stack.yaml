@@ -15,7 +15,7 @@
 # resolver:
 #  name: custom-snapshot
 #  location: "./custom-snapshot.yaml"
-resolver: lts-17.7
+resolver: lts-22.28
 
 # User packages to be built.
 # Various formats can be used as shown in the example below.
@@ -42,7 +42,7 @@ packages:
 # (e.g., acme-missiles-0.3)
 extra-deps:
   - git: https://github.com/marlls1989/verilog.git
-    commit: 1bd8de6c1b1c5600dd2c1f72d3295aa79da58e63
+    commit: 136fc2b8c9757c124ab53293f584c470e444b180
   - git: https://github.com/marlls1989/liberty.git
     commit: 4ec813b7656a82efcdbda8c76af0dc3887e08ba3
 # Override default flag values for local packages and extra-deps

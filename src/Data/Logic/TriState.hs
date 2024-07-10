@@ -1,16 +1,16 @@
 module Data.Logic.TriState
-  (
-    trueB,
+  ( trueB,
     falseB,
     (<-->),
     (-->),
     TriStateLogic,
     module Data.Maybe,
-    module Data.Bits
-  )where
+    module Data.Bits,
+  )
+where
 
+import Data.Bits hiding (And, Not, Or)
 import Data.Maybe
-import Data.Bits
 
 type TriStateLogic = Maybe Bool
 
@@ -23,29 +23,29 @@ instance (FiniteBits b) => FiniteBits (Maybe b) where
   finiteBitSize Nothing = 0
 
 instance (Bits b) => Bits (Maybe b) where
-  (Just a) .&. (Just b)  = return $! a .&. b
+  (Just a) .&. (Just b) = return $! a .&. b
   (Just a) .&. Nothing
     | a == zeroBits = return $! zeroBits
-    | otherwise     = Nothing
-  Nothing  .&. (Just b)
+    | otherwise = Nothing
+  Nothing .&. (Just b)
     | b == zeroBits = return $! zeroBits
-    | otherwise     = Nothing
+    | otherwise = Nothing
   _ .&. _ = Nothing
 
   (Just a) .|. (Just b) = Just $! a .|. b
   (Just a) .|. Nothing
     | a == zeroBits = Nothing
-    | otherwise     = return a
+    | otherwise = return a
   Nothing .|. (Just b)
     | b == zeroBits = Nothing
-    | otherwise     = return b
+    | otherwise = return b
   _ .|. _ = Nothing
 
   xor (Just a) (Just b) = return $! xor a b
   xor _ _ = Nothing
 
   complement (Just a) = return $! complement a
-  complement Nothing  = Nothing
+  complement Nothing = Nothing
 
   shift (Just x) i = return $! shift x i
   shift Nothing _ = Nothing
@@ -67,9 +67,9 @@ instance (Bits b) => Bits (Maybe b) where
   isSigned Nothing = False
   isSigned (Just x) = isSigned x
 
-  popCount Nothing  = 0
+  popCount Nothing = 0
   popCount (Just x) = popCount x
 
 (<-->), (-->) :: (Bits a) => a -> a -> a
 a <--> b = complement (a `xor` b)
-a  --> b = complement a .|. b
+a --> b = complement a .|. b

@@ -1,33 +1,36 @@
 {-# LANGUAGE CPP #-}
+
 module Data.Logic.Expression.Core
-  (module Data.Logic.TriState
-  , areEquivalent
-  , isTautology
-  , isContradiction
-  , stimuli
-  , values
-  , powerSet
-  , LogicExpression (..)
-  , NNFExpression (..)
-  , DNFExpression (..)
-  , CNFExpression (..)
-  , VarMap
-  , VarSet
-  , Minterm
-  , Minterms) where
+  ( module Data.Logic.TriState,
+    areEquivalent,
+    isTautology,
+    isContradiction,
+    stimuli,
+    values,
+    powerSet,
+    LogicExpression (..),
+    NNFExpression (..),
+    DNFExpression (..),
+    CNFExpression (..),
+    VarMap,
+    VarSet,
+    Minterm,
+    Minterms,
+  )
+where
 
 import Data.Logic.TriState
-import Control.Monad.State
-import Data.List
-import Data.Set (Set)
-import qualified Data.Set as Set
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
+import Data.Set (Set)
+import qualified Data.Set as Set
 
 type VarMap ot = Map String ot
+
 type VarSet = Set String
 
 type Minterm = VarMap Bool
+
 type Minterms = Set Minterm
 
 class (Bits expr) => LogicExpression expr where
@@ -43,7 +46,7 @@ class (LogicExpression expr) => NNFExpression expr where
 
 -- | Logic Expression Distributive Normal Form normalisation function
 class (LogicExpression expr) => DNFExpression expr where
-  toDNF :: expr-> expr
+  toDNF :: expr -> expr
 
 -- | Logic Expression Commutative Normal Form normalisation function
 class (LogicExpression expr) => CNFExpression expr where
@@ -74,17 +77,19 @@ powerSet s
 
 areEquivalent :: (LogicExpression expr) => [expr] -> Bool
 areEquivalent [] = True
-areEquivalent xs = and $ fromMaybe False . snd <$> concatMap values' exprs where
-  values' exp = values exp $ variables exp
-  exprs = liftM2 (<-->) xs xs
+areEquivalent xs = and $ fromMaybe False . snd <$> concatMap values' exprs
+  where
+    values' exp = values exp $ variables exp
+    exprs = liftA2 (<-->) xs xs
 
 values :: (LogicExpression expr) => expr -> VarSet -> [(VarMap Bool, Maybe Bool)]
-values exp vars = eval' <$> vals where
-  vals = stimuli vars
-  eval' x = (x, evalLE exp x)
+values exp vars = eval' <$> vals
+  where
+    vals = stimuli vars
+    eval' x = (x, evalLE exp x)
 
 isTautology :: (LogicExpression expr) => expr -> Maybe Bool
-isTautology exp = foldr (liftM2 (&&)) (Just True) $ snd <$> values exp (variables exp)
+isTautology exp = foldr (liftA2 (&&)) (Just True) $ snd <$> values exp (variables exp)
 
 isContradiction :: (LogicExpression expr) => expr -> Maybe Bool
-isContradiction exp = fmap not $ foldr (liftM2 (||)) (Just False) $ snd <$> values exp (variables exp)
+isContradiction exp = fmap not $ foldr (liftA2 (||)) (Just False) $ snd <$> values exp (variables exp)

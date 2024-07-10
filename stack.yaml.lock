@@ -5,30 +5,30 @@
 
 packages:
 - completed:
+    commit: 136fc2b8c9757c124ab53293f584c470e444b180
+    git: https://github.com/marlls1989/verilog.git
     name: verilog
-    version: 0.1.0
-    git: https://github.com/marlls1989/verilog.git
     pantry-tree:
+      sha256: b179aa6bc5c69e28680bc588521105171635652752056a95755051b1c72593dc
       size: 863
-      sha256: d72f2fb45072dcc82a2da40ff55c12a2ff959935c6446182665195f4a12f30a4
-    commit: 1bd8de6c1b1c5600dd2c1f72d3295aa79da58e63
+    version: 0.1.0
   original:
+    commit: 136fc2b8c9757c124ab53293f584c470e444b180
     git: https://github.com/marlls1989/verilog.git
-    commit: 1bd8de6c1b1c5600dd2c1f72d3295aa79da58e63
 - completed:
+    commit: 4ec813b7656a82efcdbda8c76af0dc3887e08ba3
+    git: https://github.com/marlls1989/liberty.git
     name: liberty
-    version: 0.1.0.0
-    git: https://github.com/marlls1989/liberty.git
     pantry-tree:
-      size: 667
       sha256: 71ceec97dd50d96437011cad068dd66d062c425904a87cf66b7465f152efe9cf
-    commit: 4ec813b7656a82efcdbda8c76af0dc3887e08ba3
+      size: 667
+    version: 0.1.0.0
   original:
-    git: https://github.com/marlls1989/liberty.git
     commit: 4ec813b7656a82efcdbda8c76af0dc3887e08ba3
+    git: https://github.com/marlls1989/liberty.git
 snapshots:
 - completed:
-    size: 565715
-    url: https://raw.githubusercontent.com/commercialhaskell/stackage-snapshots/master/lts/17/7.yaml
-    sha256: 1b5e4124989399e60e7a7901f0cefd910beea546131fb07a13a7208c4cc8b7ee
-  original: lts-17.7
+    sha256: 87da71cb0ae9ee1ea1bf51a8eb9812f39f779be76abc0a3c926defd8afda05d1
+    size: 719139
+    url: https://raw.githubusercontent.com/commercialhaskell/stackage-snapshots/master/lts/22/28.yaml
+  original: lts-22.28
