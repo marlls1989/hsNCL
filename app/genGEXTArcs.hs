@@ -1,4 +1,18 @@
 {-# LANGUAGE FlexibleContexts #-}
+{-| @genGEXTSArcs@ (source @genGEXTArcs.hs@) — emit transition-arc stimulus in the
+GEXT\/Sizer (@*.Sizer:STIMULUS@ \/ @PREVECTOR@) format.
+
+Usage: @genGEXTSArcs lib.yaml out.txt@. Reads the YAML library and writes the Sizer
+stimulus file, with one @*.Sizer:STIMULUS … PREVECTOR[…]@ block per rise\/fall
+transition arc per output pin per cell.
+
+NOTE: the arc-generation helpers here
+(@genVector@, @genTransitionArcs@, @genRiseTransition@, @genFallTransition@, the
+@genPrevector@\/@genOffPrevector@\/@genOnPrevector@ family) are __duplicated__ from
+@app\/genLiberateTemplate.hs@ — that tool emits the same arcs as Liberate
+@define_arc@ commands instead. The two copies have diverged slightly (output format,
+prevector encoding); a change to the arc logic must usually be made in __both__
+files. Do not deduplicate without consolidating both consumers. -}
 import System.IO
 import System.Environment
 
