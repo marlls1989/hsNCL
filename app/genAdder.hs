@@ -1,3 +1,10 @@
+{-| @genAdder@ — standalone demo that prints the dual-rail expressions of an N-bit
+ripple-carry adder.
+
+Usage: @genAdder N@. Builds the per-bit sum functions over inputs @a0..a(N-1)@ /
+@b0..b(N-1)@, then prints their dual-rail ('drExpand') true-rail and false-rail
+expressions. Illustrates the "Circuit.Adder" + 'drExpand' pipeline; not part of the
+library-development flow. -}
 import           Circuit.Adder
 import           Control.Arrow
 import           Data.Logic
