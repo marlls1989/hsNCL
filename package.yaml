@@ -108,3 +108,12 @@ tests:
     - -with-rtsopts=-N
     dependencies:
     - hsNCL
+    - base
+    - containers
+    - bytestring
+    - yaml
+    - verilog
+    - tasty
+    - tasty-hunit
+    - tasty-quickcheck
+    - tasty-golden
