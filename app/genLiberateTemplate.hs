@@ -1,4 +1,21 @@
 {-# LANGUAGE FlexibleContexts #-}
+{-| @genLiberateTemplate@ — emit a complete Cadence Liberate characterisation flow
+from a YAML cell library.
+
+Usage: @genLiberateTemplate lib.yaml@. Reads the library, then writes four files
+named after the library:
+
+  * @\<name\>.template.lib@   — Liberty template (cells, pins, functions, latches)
+  * @\<name\>_cells.tcl@      — Liberate @define_template@\/@define_cell@ definitions
+  * @\<name\>_arcs.tcl@       — Liberate @define_arc@ transition\/static\/leakage arcs
+  * @\<name\>.template.v@     — behavioural Verilog (UDP primitives + alias modules)
+
+NOTE: the transition-arc generation helpers below
+(@genVector@, @genTransitionArcs@, @genRiseTransition@, @genFallTransition@, the
+@genPrevector@\/@genOffPrevector@\/@genOnPrevector@ family) are __duplicated__ in
+@app\/genGEXTArcs.hs@, which emits the same arcs in a different output format. The two
+copies have diverged slightly in formatting; a change to the arc logic must usually
+be made in __both__ files. Do not deduplicate without consolidating both consumers. -}
 import System.IO
 import System.Environment
 

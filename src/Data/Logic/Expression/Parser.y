@@ -1,5 +1,10 @@
 {
 {-# LANGUAGE OverloadedStrings #-}
+{-| Happy parser for the Boolean-expression surface syntax. 'parseBoolExpr' turns a
+string such as @"a*b+!c"@ into a 'BoolExpr' (building it through the smart-constructor
+'Bits' operators, so the result is already normalised); also provides the 'FromJSON'
+'BoolExpr' instance used to read expressions out of the YAML library. Generated
+module: edit @Parser.y@, not @Parse.hs@. -}
 module Data.Logic.Expression.Parser (parseBoolExpr) where
 
 import Data.Bits
@@ -50,9 +55,11 @@ lexwrap = (alexMonadScan >>=)
 happyError :: Token -> Alex a
 happyError t = alexError $ "Parser error at token " ++ (show t)
 
+-- | Parse a Boolean-expression string, returning @Left@ on a lex\/parse error.
 parseBoolExpr :: String -> Either String BoolExpr
 parseBoolExpr s = runAlex s parse
 
+-- | Read a 'BoolExpr' from a JSON\/YAML string via 'parseBoolExpr'.
 instance FromJSON BoolExpr where
   parseJSON = withText "BoolExpr" parseJSON' where
     parseJSON' t = case parseBoolExpr $ T.unpack t of

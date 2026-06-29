@@ -1,3 +1,17 @@
+{-| @genSDDSTables@ — emit Tcl cell\/pin classification lists for the SDDS-NCL
+synthesis back-end.
+
+Usage: @genSDDSTables ncl.yaml nclp.yaml@. Takes the NCL library and the NCL+ (NCLP)
+library and prints three Tcl variables to stdout:
+
+  * @negativeMonotonePins@ — @cell\/pin@ entries whose on-cover is negative-monotone
+  * @nclCells@   — the physical cell (alias) names of the NCL library
+  * @nclpCells@  — the physical cell (alias) names of the NCL+ library
+
+These are consumed by the sibling Pulsar flow at
+@restricted-pulsar\/scripts\/fixnetlist.tcl@ (its @is_ncl@\/@is_nclp@ checks) so the
+@fix_xnetlist@\/@opt_sdds@ steps can correct NCL vs NCL+ gate usage. "SDDS" here is
+the SDDS-NCL async template, not static timing. -}
 import System.IO
 import System.Environment
 

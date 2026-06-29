@@ -1,3 +1,14 @@
+{-| @genVFunctions@ — fill in each output pin's validity\/completion function
+('vfunction') in a YAML cell library.
+
+Usage: @genVFunctions lib.yaml > lib_with_vfunctions.yaml@. Reads the library and
+writes it back (YAML → YAML) with every 'OutPin' that lacks a 'vfunction' given one,
+derived from its data 'function'. The /form/ of the derived validity function is
+chosen by regex-matching the cell name: cells matching @INCLP@ get the
+positive-monotone form (the minimised on-cover); cells matching @NCLP@ or @INCL@ get
+the negative-monotone form (on-cover unioned with the undefined cover); all others
+default to the positive-monotone form. Pins that already have a 'vfunction' are left
+untouched. -}
 import System.IO
 import System.Environment
 

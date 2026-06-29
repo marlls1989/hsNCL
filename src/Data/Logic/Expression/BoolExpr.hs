@@ -1,5 +1,24 @@
 {-# LANGUAGE CPP               #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-| The symbolic Boolean-expression type and its self-simplifying algebra.
+
+'BoolExpr' is the human-facing logic representation: it is what the YAML cell
+library stores (as strings, parsed by "Data.Logic.Expression.Parser") and what is
+printed back out. An expression is a 'Var', the constant 'T', a 'Not', or an 'And'
+\/ 'Or' over a /set/ of operands. Crucially, 'And' and 'Or' carry their 'VarSet'
+alongside the operand set so the variable list never has to be recomputed.
+
+The heart of the module is the @'Bits' 'BoolExpr'@ instance: its @.&.@, @.|.@,
+@complement@ and @xor@ are __smart constructors__ that flatten nested And\/Or sets,
+thread the variable sets, and short-circuit absurdities (e.g. @x & !x@ collapses to
+@0@ via 'checkAbsurd'). __The pattern-match ordering of these clauses is
+load-bearing__ — earlier clauses catch the constant and single-negation cases that
+later, more general clauses assume away; reordering them changes behaviour.
+
+The module also provides NNF\/DNF\/CNF rewriting ('toNNF', 'toDNF', 'toCNF'), the
+bridge to and from 'Cover' ('ToCover'), a bidirectional conversion to the @verilog@
+package's expression type, a 'Show' instance in the @a*b+!c@ surface syntax, and a
+'ToJSON' instance that serialises via that 'Show' form. -}
 module Data.Logic.Expression.BoolExpr
   ( BoolExpr (..)
   , ToBoolExpr (..)
@@ -30,11 +49,18 @@ isNegation (Not _) = True
 isNegation _       = False
 
 -- CheckAbsurd is only used internally on And/Or compositions to keep DNF cover equivalent
+-- | Detect a complementary pair (some @x@ and its @Not x@) within an operand set —
+--   i.e. @x & !x@ in an 'And' (contradiction) or @x | !x@ in an 'Or' (tautology).
+--   The smart constructors use this to collapse such sets to a constant.
 checkAbsurd s = let
   (n, p) = Set.partition isNegation s
   in any (\(Not x) -> Set.member x p) n
 
 
+-- | Canonicalise an expression after structural rewrites: unwrap singleton
+--   And\/Or sets, fold double negations, and rebuild And\/Or via the smart
+--   constructors so variable sets and flattening are restored. Used to finish
+--   'toNNF'\/'toDNF'\/'toCNF'.
 fixBoolExpr e@(And v s)
   | Set.size s == 1 = fixBoolExpr $ Set.elemAt 0 s
   | otherwise = foldr (.&.) T $ Set.map fixBoolExpr s
@@ -45,16 +71,28 @@ fixBoolExpr (Not (Not e)) = fixBoolExpr e
 fixBoolExpr (Not e) = Not $ fixBoolExpr e
 fixBoolExpr e = e
 
-data BoolExpr = Var String
-              | T
-              | Not BoolExpr
-              | And VarSet (Set BoolExpr)
-              | Or  VarSet (Set BoolExpr) deriving (Eq, Ord)
+-- | A symbolic Boolean expression. 'And' and 'Or' carry their precomputed
+--   'VarSet' next to the operand set. The constant @True@ is 'T'; the constant
+--   @False@ is represented as @Not T@ (and @zeroBits@\/@mempty@).
+data BoolExpr = Var String                  -- ^ a named variable (input pin)
+              | T                           -- ^ the constant true (false is @Not T@)
+              | Not BoolExpr                -- ^ negation
+              | And VarSet (Set BoolExpr)   -- ^ conjunction of an operand set (with its variables)
+              | Or  VarSet (Set BoolExpr)   -- ^ disjunction of an operand set (with its variables)
+              deriving (Eq, Ord)
 
+-- | Bidirectional conversion between 'BoolExpr' and another representation
+--   (covers, minterms, Verilog expressions).
 class ToBoolExpr a where
-  toBoolExpr :: a -> BoolExpr
-  fromBoolExpr :: BoolExpr -> a
+  toBoolExpr :: a -> BoolExpr   -- ^ build a 'BoolExpr' from the value
+  fromBoolExpr :: BoolExpr -> a -- ^ interpret a 'BoolExpr' as the value
 
+-- | Smart-constructor 'Bits' instance: @.&.@\/@.|.@\/@complement@\/@xor@ build and
+--   simultaneously normalise expressions (flatten nested And\/Or, merge variable
+--   sets, collapse @x & !x@ → 0 and @x | !x@ → 1). @zeroBits@ is @Not T@ (false),
+--   @bit@ is @T@ (true). __Clause order is significant__ — the constant and
+--   negation cases must precede the general cases. @shift@\/@rotate@ are identities
+--   and @popCount@\/@testBit@ are unimplemented (not meaningful for symbols).
 instance Bits BoolExpr where
   complement (Not a) = a
   complement a       = Not a
@@ -129,6 +167,10 @@ instance Bits BoolExpr where
   popCount a = error "Not implemented"
   testBit e i = error "Not implemented"
 
+-- | Evaluation and structural queries. 'evalLE' folds the expression over a
+--   tri-state variable assignment (unbound variables yield 'Nothing', i.e.
+--   undefined); 'variables' reads the cached 'VarSet'; 'simplify' is cover
+--   minimisation.
 instance LogicExpression BoolExpr where
   evalLE e map = eval' e where
     eval' T          = trueB
@@ -146,6 +188,9 @@ instance LogicExpression BoolExpr where
   variables T         = Set.empty
   simplify = minimizeCover
 
+-- | Bridge to the cover representation. 'toCover' converts an expression to DNF
+--   and reads off one cube per Or-term (the cover's minterms); 'fromCover' ORs the
+--   cubes back into a sum-of-products 'BoolExpr'.
 instance ToCover BoolExpr where
   toCover e = Cover (variables e) $ cubes e where
     cubes e = case toDNF e of
@@ -173,6 +218,8 @@ instance ToBoolExpr Minterms where
   fromBoolExpr = fromCover . toCover
   toBoolExpr = toBoolExpr . toCover
 
+-- | Negation normal form: push negations down to the literals (De Morgan), so
+--   only 'Var's appear under a 'Not'.
 instance NNFExpression BoolExpr where
   toNNF = fixBoolExpr . toNNF' where
     toNNF' (Not (Not e))    = toNNF' e
@@ -182,6 +229,8 @@ instance NNFExpression BoolExpr where
     toNNF' (Not (Or _ e))  = toNNF' $ foldr (.&.) T $ Set.map complement e
     toNNF' e = e
 
+-- | Disjunctive normal form (sum of products): after 'toNNF', distribute And over
+--   Or by taking the cartesian product of the operands' clause sets.
 instance DNFExpression BoolExpr where
   toDNF = fixBoolExpr . toDNF' . toNNF where
     toDNF' (Or _ es) = foldr (.|.) (Not T) $ Set.map toDNF' es
@@ -191,6 +240,8 @@ instance DNFExpression BoolExpr where
     orSet e         = Set.singleton e
     dist x y = Set.map (uncurry (.&.)) $ cartesianProduct x y
 
+-- | Conjunctive normal form (product of sums): the dual of 'toDNF', distributing
+--   Or over And.
 instance CNFExpression BoolExpr where
   toCNF = fixBoolExpr . toCNF' . toNNF where
     toCNF' (And _ es) = foldr (.&.) T $ Set.map toCNF' es
@@ -200,6 +251,9 @@ instance CNFExpression BoolExpr where
     andSet e          = Set.singleton e
     dist x y = Set.map (uncurry (.|.)) $ cartesianProduct x y
 
+-- | Convert a 'BoolExpr' to the @verilog@ package's 'Verilog.Expr' AST
+--   (constants, identifiers, unary @Not@, binary @And@\/@Or@). The layered
+--   @show0..show3@ helpers track operator precedence.
 instance Verilog.ToVerilogExpression BoolExpr where
   toVerilogExpression = show' where
     show' e@T         = show0 e
@@ -230,6 +284,10 @@ instance Verilog.ToVerilogExpression BoolExpr where
       in foldr or' (Verilog.ConstBool False) $ show3 <$> Set.elems es
     show3 e = show2 e
 
+-- | The reverse direction: parse a @verilog@ 'Verilog.Expr' into a 'BoolExpr'.
+--   Numbers\/constant booleans become 'T'\/@Not T@; And\/Or\/Xor\/Not (and their
+--   bitwise variants) map to the corresponding 'Bits' operators. Other Verilog
+--   constructs raise an "Unsuported Verilog expression" error.
 instance ToBoolExpr Verilog.Expr where
   fromBoolExpr = Verilog.toVerilogExpression
   toBoolExpr (Verilog.Number n)
@@ -257,6 +315,9 @@ instance ToBoolExpr Verilog.Expr where
       _ -> error $ "Unsuported Verilog expression in BoolExpr: " ++ show e
   toBoolExpr e = error $ "Unsuported Verilog expression in BoolExpr: " ++ show e
 
+-- | Render in the surface syntax used by the YAML library and the parser: @*@ for
+--   And, @+@ for Or, @!@ for Not, @1@\/@0@ for the constants (e.g. @a*b+!c@).
+--   Round-trips with 'Data.Logic.Expression.Parser.parseBoolExpr'.
 instance Show BoolExpr where
   show = show' where
     show' e@T         = show0 e
@@ -279,10 +340,13 @@ instance Show BoolExpr where
     show3 (Or _ es) = List.intercalate "+" $ Set.toList $ Set.map show3 es
     show3 e         = show2 e
 
+-- | Serialise to JSON\/YAML as the 'Show' string (the matching 'FromJSON' is in
+--   "Data.Logic.Expression.Parser").
 instance ToJSON BoolExpr where
   toJSON = toJSON . show
   toEncoding = toEncoding . show
 
+-- | Trivial self-conversion.
 instance ToBoolExpr BoolExpr where
   toBoolExpr = id
   fromBoolExpr = id
@@ -290,6 +354,8 @@ instance ToBoolExpr BoolExpr where
 instance Semigroup  BoolExpr where
   (<>) = mappend
 
+-- | The disjunctive monoid: 'mempty' is false (@Not T@) and @mappend@ is @.|.@,
+--   so @mconcat@ ORs a list of expressions.
 instance Monoid BoolExpr where
   mempty = Not T
   mappend = (.|.)
