@@ -1,0 +1,60 @@
+authors: [Anonymous]
+name: TESTLIB
+cells:
+  ACELEM11:
+    aliases:
+      ACELEM11_X1: {charTemplate: 10x10}
+    inPins: [C, M, P]
+    outPins:
+      Q: {function: 'C*P+Q*(C+M)', vfunction: 'C*P+Q*(C+M)'}
+  RACELEM21:
+    aliases:
+      RACELEM21_X1: {charTemplate: 10x10}
+    inPins: [C, M1, M2, P1, P2, R]
+    vclkPins: [G]
+    latches:
+      IQ: {lfunction: 'C*P1*P2+IQ*(C+M1+M2)', reset: R, vclk: G}
+    outPins:
+      Q: {function: '(C*P1*P2+Q*(C+M1+M2))*!R', vfunction: 'IQ'}
+  CELEM2:
+    aliases:
+      CELEM2_X1: {charTemplate: 10x10}
+    inPins: [A, B]
+    vclkPins: [G]
+    latches:
+      IQ: {lfunction: 'A*B+IQ*(A+B)', vclk: G}
+    outPins:
+      Q: {function: 'A*B+Q*(A+B)', vfunction: 'IQ'}
+  SCELEM2:
+    aliases:
+      SCELEM2_X1: {charTemplate: 10x10}
+    inPins: [A, B, S]
+    vclkPins: [G]
+    latches:
+      IQ: {lfunction: 'A*B+IQ*(A+B)', preset: S, vclk: G}
+    outPins:
+      Q: {function: 'A*B+Q*(A+B)+S', vfunction: 'IQ'}
+  RCELEM2:
+    aliases:
+      RCELEM2_X1: {charTemplate: 10x10}
+    inPins: [A, B, R]
+    vclkPins: [G]
+    latches:
+      IQ: {lfunction: 'A*B+IQ*(A+B)', reset: R, vclk: G}
+    outPins:
+      Q: {function: 'A*B+Q*(A+B)*!R', vfunction: 'IQ'}
+  DRLATCH:
+    aliases:
+      DRLATCH_X1: {charTemplate: 10x10}
+    inPins: [C1, C2, M1, M2, P1, P2, R]
+    vclkPins: [G]
+    latches:
+      IQ1: {lfunction: 'C1*P1*P2+IQ1*(C1+M1+M2)', reset: R, vclk: G}
+      IQ2: {lfunction: 'C2*P1*P2+IQ2*(C2+M1+M2)', reset: R, vclk: G}
+    outPins:
+      Q1: {function: '(C1*P1*P2+Q1*(C1+M1+M2))*!R', vfunction: 'IQ1'}
+      Q2: {function: '(C2*P1*P2+Q1*(C2+M1+M2))*!R', vfunction: 'IQ2'}
+charTemplates:
+  10x10:
+    load: [0.0014, 0.0021, 0.0031, 0.0046, 0.0069, 0.0102, 0.0152, 0.0226, 0.0336, 0.05]
+    slew: [0.01, 0.015, 0.024, 0.037, 0.057, 0.088, 0.136, 0.21, 0.324, 0.5]

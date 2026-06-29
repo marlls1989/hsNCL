@@ -1,0 +1,2 @@
+a0_f*a1_f*b0_f*b1_t+a0_f*a1_f*b0_t*b1_t+a0_f*a1_t*b0_f*b1_f+a0_f*a1_t*b0_t*b1_f+a0_t*a1_f*b0_f*b1_t+a0_t*a1_f*b0_t*b1_f+a0_t*a1_t*b0_f*b1_f+a0_t*a1_t*b0_t*b1_t
+a0_f*b0_t+a0_t*b0_f
